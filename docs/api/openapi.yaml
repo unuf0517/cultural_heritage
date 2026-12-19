@@ -1,0 +1,4266 @@
+openapi: "3.0.3"
+info: {"title":"非遗文化管理平台 API","version":"1.0.0","description":"设计初稿，业务规则详见模块规格。"}
+servers: [{"url":"/api/v1"}]
+security: [{"bearerAuth":[]}]
+paths:
+  "/auth/codes":
+    post:
+      tags: ["Auth"]
+      summary: "发送邮箱验证码"
+      operationId: "postAuthCodes"
+      security: []
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                email: {"type":"string","format":"email","maxLength":128}
+                purpose: {"type":"string","enum":["register","login","profile"]}
+              required: ["email","purpose"]
+  "/auth/captcha":
+    get:
+      tags: ["Auth"]
+      summary: "图形验证码"
+      operationId: "getAuthCaptcha"
+      security: []
+      responses:
+        "200": {"$ref":"#/components/responses/CaptchaResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/auth/register":
+    post:
+      tags: ["Auth"]
+      summary: "注册"
+      operationId: "postAuthRegister"
+      security: []
+      responses:
+        "200": {"$ref":"#/components/responses/UserResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/RegisterInput"}}}}
+  "/auth/login":
+    post:
+      tags: ["Auth"]
+      summary: "前台验证码登录"
+      operationId: "postAuthLogin"
+      security: []
+      responses:
+        "200": {"$ref":"#/components/responses/LoginResultResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                email: {"type":"string","format":"email","maxLength":128}
+                code: {"type":"string","maxLength":10}
+                rememberMe: {"type":"boolean"}
+              required: ["email","code"]
+  "/admin/auth/login":
+    post:
+      tags: ["Auth"]
+      summary: "后台登录"
+      operationId: "postAdminAuthLogin"
+      security: []
+      responses:
+        "200": {"$ref":"#/components/responses/LoginResultResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                username: {"type":"string","maxLength":50}
+                password: {"type":"string","format":"password","minLength":8,"maxLength":64}
+                captchaId: {"type":"string"}
+                captchaCode: {"type":"string","maxLength":10}
+                rememberMe: {"type":"boolean"}
+              required: ["username","password","captchaId","captchaCode"]
+  "/auth/logout":
+    post:
+      tags: ["Auth"]
+      summary: "退出"
+      operationId: "postAuthLogout"
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/profile":
+    get:
+      tags: ["Profile"]
+      summary: "本人资料"
+      operationId: "getAppProfile"
+      responses:
+        "200": {"$ref":"#/components/responses/UserResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Profile"]
+      summary: "修改资料"
+      operationId: "putAppProfile"
+      responses:
+        "200": {"$ref":"#/components/responses/UserResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProfileInput"}}}}
+  "/app/profile/avatar":
+    put:
+      tags: ["Profile"]
+      summary: "修改头像"
+      operationId: "putAppProfileAvatar"
+      responses:
+        "200": {"$ref":"#/components/responses/UserResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"avatarUrl":{"type":"string","maxLength":512}},"required":["avatarUrl"]}}
+  "/app/profile/password":
+    put:
+      tags: ["Profile"]
+      summary: "修改密码"
+      operationId: "putAppProfilePassword"
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                oldPassword: {"type":"string","format":"password","minLength":8,"maxLength":64}
+                newPassword: {"type":"string","format":"password","minLength":8,"maxLength":64}
+                confirmPassword: {"type":"string","format":"password","minLength":8,"maxLength":64}
+              required: ["oldPassword","newPassword","confirmPassword"]
+  "/admin/menus/me":
+    get:
+      tags: ["Roles"]
+      summary: "当前权限菜单"
+      operationId: "getAdminMenusMe"
+      responses:
+        "200": {"$ref":"#/components/responses/MenuListResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/menus":
+    get:
+      tags: ["Roles"]
+      summary: "完整菜单树"
+      operationId: "getAdminMenus"
+      x-permission: "role:manage"
+      responses:
+        "200": {"$ref":"#/components/responses/MenuListResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/roles":
+    get:
+      tags: ["Roles"]
+      summary: "角色分页"
+      operationId: "getAdminRoles"
+      x-permission: "role:manage"
+      parameters:
+        - {"name":"name","in":"query","required":false,"schema":{"type":"string","maxLength":50}}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[0,1]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/RolePageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["Roles"]
+      summary: "添加角色"
+      operationId: "postAdminRoles"
+      x-permission: "role:manage"
+      responses:
+        "200": {"$ref":"#/components/responses/RoleResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/RoleInput"}}}}
+  "/admin/roles/{roleId}/menus":
+    get:
+      tags: ["Roles"]
+      summary: "已选菜单"
+      operationId: "getAdminRolesRoleIdMenus"
+      x-permission: "role:manage"
+      parameters:
+        - {"name":"roleId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+      responses:
+        "200": {"$ref":"#/components/responses/IdListResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Roles"]
+      summary: "更新角色菜单"
+      operationId: "putAdminRolesRoleIdMenus"
+      x-permission: "role:manage"
+      parameters:
+        - {"name":"roleId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties: {"menuIds":{"type":"array","items":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"},"maxItems":100}}
+              required: ["menuIds"]
+  "/admin/users":
+    get:
+      tags: ["AdminUsers"]
+      summary: "用户分页"
+      operationId: "getAdminUsers"
+      x-permission: "user:manage"
+      parameters:
+        - {"name":"username","in":"query","required":false,"schema":{"type":"string","maxLength":50}}
+        - {"name":"email","in":"query","required":false,"schema":{"type":"string","format":"email","maxLength":128}}
+        - {"name":"accountType","in":"query","required":false,"schema":{"type":"integer","enum":[1,2,3]}}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[-1,0,1]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/UserPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["AdminUsers"]
+      summary: "添加普通用户"
+      operationId: "postAdminUsers"
+      x-permission: "user:manage"
+      responses:
+        "200": {"$ref":"#/components/responses/UserResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                username: {"type":"string","maxLength":50}
+                password: {"type":"string","format":"password","minLength":8,"maxLength":64}
+                email: {"type":"string","format":"email","maxLength":128}
+                phone: {"type":"string","maxLength":20}
+              required: ["username","password","email","phone"]
+  "/admin/users/{userId}":
+    get:
+      tags: ["AdminUsers"]
+      summary: "用户详情"
+      operationId: "getAdminUsersUserId"
+      x-permission: "user:manage"
+      parameters:
+        - {"name":"userId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+      responses:
+        "200": {"$ref":"#/components/responses/UserResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/users/{userId}/status":
+    put:
+      tags: ["AdminUsers"]
+      summary: "切换状态"
+      operationId: "putAdminUsersUserIdStatus"
+      x-permission: "user:manage"
+      parameters:
+        - {"name":"userId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+      responses:
+        "200": {"$ref":"#/components/responses/UserResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"status":{"type":"integer","enum":[-1,0,1]}},"required":["status"]}}
+  "/app/merchant-applications":
+    post:
+      tags: ["Merchant"]
+      summary: "提交申请"
+      operationId: "postAppMerchantApplications"
+      responses:
+        "200": {"$ref":"#/components/responses/ApplicationResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApplicationInput"}}}}
+    get:
+      tags: ["Merchant"]
+      summary: "本人申请"
+      operationId: "getAppMerchantApplications"
+      parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/PageSize"}]
+      responses:
+        "200": {"$ref":"#/components/responses/ApplicationPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/merchant-applications":
+    get:
+      tags: ["Merchant"]
+      summary: "入驻申请分页"
+      operationId: "getAdminMerchantApplications"
+      x-permission: "application:manage"
+      parameters:
+        - {"name":"certificationName","in":"query","required":false,"schema":{"type":"string","maxLength":100}}
+        - {"name":"contactPhone","in":"query","required":false,"schema":{"type":"string","maxLength":20}}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[0,1,2]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/ApplicationPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/merchant-applications/{applicationId}":
+    get:
+      tags: ["Merchant"]
+      summary: "申请详情"
+      operationId: "getAdminMerchantApplicationsApplicationId"
+      x-permission: "application:manage"
+      parameters:
+        -
+          name: "applicationId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ApplicationResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/merchant-applications/{applicationId}/review":
+    put:
+      tags: ["Merchant"]
+      summary: "审核入驻"
+      operationId: "putAdminMerchantApplicationsApplicationIdReview"
+      x-permission: "application:manage"
+      description: "拒绝必填原因。"
+      parameters:
+        -
+          name: "applicationId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ApplicationResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties: {"status":{"type":"integer","enum":[1,2]},"rejectReason":{"type":"string","maxLength":500}}
+              required: ["status"]
+  "/admin/merchants":
+    get:
+      tags: ["Merchant"]
+      summary: "商家分页"
+      operationId: "getAdminMerchants"
+      x-permission: "merchant:manage"
+      parameters:
+        - {"name":"username","in":"query","required":false,"schema":{"type":"string","maxLength":50}}
+        - {"name":"email","in":"query","required":false,"schema":{"type":"string","format":"email","maxLength":128}}
+        - {"name":"realName","in":"query","required":false,"schema":{"type":"string","maxLength":50}}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[-1,0,1]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/MerchantPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/merchants/{merchantId}":
+    get:
+      tags: ["Merchant"]
+      summary: "商家详情"
+      operationId: "getAdminMerchantsMerchantId"
+      x-permission: "merchant:manage"
+      parameters:
+        -
+          name: "merchantId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/MerchantResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Merchant"]
+      summary: "修改商家"
+      operationId: "putAdminMerchantsMerchantId"
+      x-permission: "merchant:manage"
+      parameters:
+        -
+          name: "merchantId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/MerchantResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                nickname: {"type":"string","maxLength":50}
+                realName: {"type":"string","maxLength":50}
+                email: {"type":"string","format":"email","maxLength":128}
+                phone: {"type":"string","maxLength":20}
+                avatarUrl: {"type":"string","maxLength":512}
+  "/admin/merchants/{merchantId}/status":
+    put:
+      tags: ["Merchant"]
+      summary: "切换商家状态"
+      operationId: "putAdminMerchantsMerchantIdStatus"
+      x-permission: "merchant:manage"
+      parameters:
+        -
+          name: "merchantId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/MerchantResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"status":{"type":"integer","enum":[-1,0,1]}},"required":["status"]}}
+  "/app/home":
+    get:
+      tags: ["Home"]
+      summary: "首页精选"
+      operationId: "getAppHome"
+      security: []
+      responses:
+        "200": {"$ref":"#/components/responses/HomeResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/works":
+    get:
+      tags: ["Heritage"]
+      summary: "公开作品分页"
+      operationId: "getAppWorks"
+      security: []
+      parameters:
+        - {"name":"keyword","in":"query","required":false,"schema":{"type":"string","maxLength":200}}
+        - {"name":"category","in":"query","required":false,"schema":{"type":"string","maxLength":50}}
+        - {"name":"region","in":"query","required":false,"schema":{"type":"string","maxLength":100}}
+        - {"name":"sort","in":"query","required":false,"schema":{"type":"string","enum":["publishedAt","createdAt","title"]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/WorkPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/works/{workId}":
+    get:
+      tags: ["Heritage"]
+      summary: "公开作品详情"
+      operationId: "getAppWorksWorkId"
+      security: []
+      parameters:
+        - {"name":"workId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+      responses:
+        "200": {"$ref":"#/components/responses/WorkDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/works/{workId}/status":
+    put:
+      tags: ["Heritage"]
+      summary: "作品状态流转"
+      operationId: "putAdminWorksWorkIdStatus"
+      x-permission: "work:manage"
+      parameters:
+        - {"name":"workId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+      responses:
+        "200": {"$ref":"#/components/responses/WorkResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"status":{"type":"integer","enum":[0,1,2,3]}},"required":["status"]}}
+  "/admin/works/{workId}/media":
+    post:
+      tags: ["Heritage"]
+      summary: "添加作品媒体"
+      operationId: "postAdminWorksWorkIdMedia"
+      x-permission: "work:manage"
+      parameters:
+        - {"name":"workId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+      responses:
+        "200": {"$ref":"#/components/responses/MediaResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MediaInput"}}}}
+  "/admin/works/{workId}/media/{mediaId}":
+    put:
+      tags: ["Heritage"]
+      summary: "修改媒体"
+      operationId: "putAdminWorksWorkIdMediaMediaId"
+      x-permission: "work:manage"
+      parameters:
+        - {"name":"workId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+        -
+          name: "mediaId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/MediaResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MediaInput"}}}}
+    delete:
+      tags: ["Heritage"]
+      summary: "移除媒体"
+      operationId: "deleteAdminWorksWorkIdMediaMediaId"
+      x-permission: "work:manage"
+      parameters:
+        - {"name":"workId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+        -
+          name: "mediaId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/inheritors":
+    get:
+      tags: ["Inheritors"]
+      summary: "传承人分页"
+      operationId: "getAppInheritors"
+      security: []
+      parameters:
+        - {"name":"name","in":"query","required":false,"schema":{"type":"string","maxLength":50}}
+        - {"name":"title","in":"query","required":false,"schema":{"type":"string","maxLength":100}}
+        - {"name":"region","in":"query","required":false,"schema":{"type":"string","maxLength":100}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/InheritorPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/inheritors/{inheritorId}":
+    get:
+      tags: ["Inheritors"]
+      summary: "传承人详情"
+      operationId: "getAppInheritorsInheritorId"
+      security: []
+      parameters:
+        -
+          name: "inheritorId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/InheritorDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/inheritors/{inheritorId}/works":
+    put:
+      tags: ["Inheritors"]
+      summary: "设置关联作品"
+      operationId: "putAdminInheritorsInheritorIdWorks"
+      x-permission: "inheritor:manage"
+      parameters:
+        -
+          name: "inheritorId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/InheritorDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties: {"workIds":{"type":"array","items":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"},"maxItems":100}}
+              required: ["workIds"]
+  "/app/activities":
+    get:
+      tags: ["Activities"]
+      summary: "活动分页"
+      operationId: "getAppActivities"
+      security: []
+      parameters:
+        - {"name":"keyword","in":"query","required":false,"schema":{"type":"string","maxLength":200}}
+        - {"name":"activityType","in":"query","required":false,"schema":{"type":"integer","enum":[1,2,3,4]}}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[1,2,3]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/ActivityPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/activities/{activityId}":
+    get:
+      tags: ["Activities"]
+      summary: "活动详情"
+      operationId: "getAppActivitiesActivityId"
+      security: []
+      parameters:
+        -
+          name: "activityId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ActivityResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/activities/{activityId}/registrations":
+    post:
+      tags: ["Activities"]
+      summary: "报名"
+      operationId: "postAppActivitiesActivityIdRegistrations"
+      parameters:
+        -
+          name: "activityId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/RegistrationResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/RegistrationInput"}}}}
+  "/app/registrations":
+    get:
+      tags: ["Activities"]
+      summary: "本人报名"
+      operationId: "getAppRegistrations"
+      parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/PageSize"}]
+      responses:
+        "200": {"$ref":"#/components/responses/RegistrationPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/activities/{activityId}/status":
+    put:
+      tags: ["Activities"]
+      summary: "活动状态"
+      operationId: "putAdminActivitiesActivityIdStatus"
+      x-permission: "activity:manage"
+      parameters:
+        -
+          name: "activityId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ActivityResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"status":{"type":"integer","enum":[0,1,2,3]}},"required":["status"]}}
+  "/admin/activities/{activityId}/registrations":
+    get:
+      tags: ["Activities"]
+      summary: "报名分页"
+      operationId: "getAdminActivitiesActivityIdRegistrations"
+      x-permission: "registration:manage"
+      parameters:
+        -
+          name: "activityId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        - {"name":"reviewStatus","in":"query","required":false,"schema":{"type":"integer","enum":[0,1,2]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/RegistrationPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/registrations/{registrationId}/review":
+    put:
+      tags: ["Activities"]
+      summary: "报名审核"
+      operationId: "putAdminRegistrationsRegistrationIdReview"
+      x-permission: "registration:manage"
+      parameters:
+        -
+          name: "registrationId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/RegistrationResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"reviewStatus":{"type":"integer","enum":[1,2]}},"required":["reviewStatus"]}}
+  "/admin/registrations/{registrationId}/check-in":
+    post:
+      tags: ["Activities"]
+      summary: "签到"
+      operationId: "postAdminRegistrationsRegistrationIdCheckIn"
+      x-permission: "registration:manage"
+      parameters:
+        -
+          name: "registrationId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/RegistrationResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/courses":
+    get:
+      tags: ["Courses"]
+      summary: "课程分页"
+      operationId: "getAppCourses"
+      security: []
+      parameters:
+        - {"name":"keyword","in":"query","required":false,"schema":{"type":"string","maxLength":200}}
+        - {"name":"difficulty","in":"query","required":false,"schema":{"type":"integer","enum":[1,2,3]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/CoursePageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/courses/{courseId}":
+    get:
+      tags: ["Courses"]
+      summary: "课程详情"
+      operationId: "getAppCoursesCourseId"
+      security: []
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/CourseDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/courses/{courseId}/chapters":
+    get:
+      tags: ["Courses"]
+      summary: "章节列表"
+      operationId: "getAppCoursesCourseIdChapters"
+      security: []
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ChapterSummaryListResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/courses/{courseId}/chapters/{chapterId}":
+    get:
+      tags: ["Courses"]
+      summary: "章节详情"
+      operationId: "getAppCoursesCourseIdChaptersChapterId"
+      security: []
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        -
+          name: "chapterId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ChapterResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/courses/{courseId}/study-record":
+    get:
+      tags: ["Courses"]
+      summary: "本人学习记录"
+      operationId: "getAppCoursesCourseIdStudyRecord"
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/StudyRecordResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Courses"]
+      summary: "保存学习记录"
+      operationId: "putAppCoursesCourseIdStudyRecord"
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/StudyRecordResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/StudyInput"}}}}
+  "/admin/courses/{courseId}/status":
+    put:
+      tags: ["Courses"]
+      summary: "切换课程状态"
+      operationId: "putAdminCoursesCourseIdStatus"
+      x-permission: "course:manage"
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/CourseResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"status":{"type":"integer","enum":[0,1]}},"required":["status"]}}
+  "/app/product-categories":
+    get:
+      tags: ["Products"]
+      summary: "商品分类"
+      operationId: "getAppProductCategories"
+      security: []
+      responses:
+        "200": {"$ref":"#/components/responses/CategoryListResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/products":
+    get:
+      tags: ["Products"]
+      summary: "商品分页"
+      operationId: "getAppProducts"
+      security: []
+      parameters:
+        - {"name":"keyword","in":"query","required":false,"schema":{"type":"string","maxLength":200}}
+        -
+          name: "categoryId"
+          in: "query"
+          required: false
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        -
+          name: "minPrice"
+          in: "query"
+          required: false
+          schema: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        -
+          name: "maxPrice"
+          in: "query"
+          required: false
+          schema: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/ProductPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/products/{productId}":
+    get:
+      tags: ["Products"]
+      summary: "商品详情"
+      operationId: "getAppProductsProductId"
+      security: []
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ProductResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/favorites":
+    get:
+      tags: ["Products"]
+      summary: "收藏列表"
+      operationId: "getAppFavorites"
+      parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/PageSize"}]
+      responses:
+        "200": {"$ref":"#/components/responses/FavoritePageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/favorites/{productId}":
+    put:
+      tags: ["Products"]
+      summary: "收藏"
+      operationId: "putAppFavoritesProductId"
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    delete:
+      tags: ["Products"]
+      summary: "取消收藏"
+      operationId: "deleteAppFavoritesProductId"
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/product-categories/{categoryId}/status":
+    put:
+      tags: ["Products"]
+      summary: "分类状态"
+      operationId: "putAdminProductCategoriesCategoryIdStatus"
+      x-permission: "category:manage"
+      parameters:
+        -
+          name: "categoryId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/CategoryResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"status":{"type":"integer","enum":[0,1]}},"required":["status"]}}
+  "/admin/products/{productId}/status":
+    put:
+      tags: ["Products"]
+      summary: "上下架"
+      operationId: "putAdminProductsProductIdStatus"
+      x-permission: "product:manage"
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AdminProductResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"status":{"type":"integer","enum":[0,1]}},"required":["status"]}}
+  "/admin/products/{productId}/audit":
+    put:
+      tags: ["Products"]
+      summary: "审核商品"
+      operationId: "putAdminProductsProductIdAudit"
+      x-permission: "product:audit"
+      description: "拒绝必填原因。"
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AdminProductResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties: {"auditStatus":{"type":"integer","enum":[1,2]},"auditRemark":{"type":"string","maxLength":500}}
+              required: ["auditStatus"]
+  "/admin/products/{productId}/stock-adjustments":
+    post:
+      tags: ["Products"]
+      summary: "库存调整"
+      operationId: "postAdminProductsProductIdStockAdjustments"
+      x-permission: "product:manage"
+      description: "delta 非零，调整后库存不能为负。"
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AdminProductResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"delta":{"type":"integer","format":"int32"}},"required":["delta"]}}
+  "/app/addresses":
+    get:
+      tags: ["Addresses"]
+      summary: "本人地址"
+      operationId: "getAppAddresses"
+      responses:
+        "200": {"$ref":"#/components/responses/AddressListResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["Addresses"]
+      summary: "新增地址"
+      operationId: "postAppAddresses"
+      responses:
+        "200": {"$ref":"#/components/responses/AddressResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AddressInput"}}}}
+  "/app/addresses/{addressId}":
+    get:
+      tags: ["Addresses"]
+      summary: "地址详情"
+      operationId: "getAppAddressesAddressId"
+      parameters:
+        -
+          name: "addressId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AddressResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Addresses"]
+      summary: "修改地址"
+      operationId: "putAppAddressesAddressId"
+      parameters:
+        -
+          name: "addressId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AddressResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AddressInput"}}}}
+    delete:
+      tags: ["Addresses"]
+      summary: "删除地址"
+      operationId: "deleteAppAddressesAddressId"
+      parameters:
+        -
+          name: "addressId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/addresses/{addressId}/default":
+    put:
+      tags: ["Addresses"]
+      summary: "默认地址"
+      operationId: "putAppAddressesAddressIdDefault"
+      parameters:
+        -
+          name: "addressId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AddressResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/cart-items":
+    get:
+      tags: ["Cart"]
+      summary: "购物车分页"
+      operationId: "getAppCartItems"
+      parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/PageSize"}]
+      responses:
+        "200": {"$ref":"#/components/responses/CartItemPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["Cart"]
+      summary: "加入购物车"
+      operationId: "postAppCartItems"
+      responses:
+        "200": {"$ref":"#/components/responses/CartItemResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                productId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+                quantity: {"type":"integer","minimum":1}
+              required: ["productId","quantity"]
+  "/app/cart-items/{cartItemId}":
+    put:
+      tags: ["Cart"]
+      summary: "修改数量"
+      operationId: "putAppCartItemsCartItemId"
+      parameters:
+        -
+          name: "cartItemId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/CartItemResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"quantity":{"type":"integer","minimum":1}},"required":["quantity"]}}
+    delete:
+      tags: ["Cart"]
+      summary: "删除条目"
+      operationId: "deleteAppCartItemsCartItemId"
+      parameters:
+        -
+          name: "cartItemId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/cart-items/batch-delete":
+    post:
+      tags: ["Cart"]
+      summary: "批量删除"
+      operationId: "postAppCartItemsBatchDelete"
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                cartItemIds: {"type":"array","items":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"},"maxItems":100,"minItems":1}
+              required: ["cartItemIds"]
+  "/app/orders/preview":
+    post:
+      tags: ["Orders"]
+      summary: "结算预览"
+      operationId: "postAppOrdersPreview"
+      responses:
+        "200": {"$ref":"#/components/responses/QuoteResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CheckoutInput"}}}}
+  "/app/orders":
+    post:
+      tags: ["Orders"]
+      summary: "按商家拆单"
+      operationId: "postAppOrders"
+      responses:
+        "200": {"$ref":"#/components/responses/OrderListResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/OrderCreate"}}}}
+    get:
+      tags: ["Orders"]
+      summary: "我的订单分页"
+      operationId: "getAppOrders"
+      parameters:
+        - {"name":"orderNo","in":"query","required":false,"schema":{"type":"string","maxLength":40}}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[0,1,2,3,4,5,6,7,8,9,10,11]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/OrderPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/orders/{orderId}":
+    get:
+      tags: ["Orders"]
+      summary: "订单详情"
+      operationId: "getAppOrdersOrderId"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/OrderDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/orders/{orderId}/pay":
+    post:
+      tags: ["Orders"]
+      summary: "模拟支付"
+      operationId: "postAppOrdersOrderIdPay"
+      description: "按 D06 确认后实现。"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/OrderDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"type":"object","properties":{"paymentMethod":{"type":"string","enum":["mock"]}},"required":["paymentMethod"]}
+  "/app/orders/{orderId}/cancel":
+    post:
+      tags: ["Orders"]
+      summary: "取消订单"
+      operationId: "postAppOrdersOrderIdCancel"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/OrderDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/orders/{orderId}/confirm":
+    post:
+      tags: ["Orders"]
+      summary: "确认收货"
+      operationId: "postAppOrdersOrderIdConfirm"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/OrderDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/orders/{orderId}/after-sales":
+    post:
+      tags: ["Orders"]
+      summary: "整单售后申请"
+      operationId: "postAppOrdersOrderIdAfterSales"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AfterSaleResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AfterSaleInput"}}}}
+    get:
+      tags: ["Orders"]
+      summary: "售后历史"
+      operationId: "getAppOrdersOrderIdAfterSales"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AfterSaleListResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/orders":
+    get:
+      tags: ["Orders"]
+      summary: "后台订单分页"
+      operationId: "getAdminOrders"
+      x-permission: "order:manage"
+      parameters:
+        - {"name":"orderNo","in":"query","required":false,"schema":{"type":"string","maxLength":40}}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[0,1,2,3,4,5,6,7,8,9,10,11]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/OrderPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/orders/{orderId}":
+    get:
+      tags: ["Orders"]
+      summary: "后台订单详情"
+      operationId: "getAdminOrdersOrderId"
+      x-permission: "order:manage"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/OrderDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/orders/{orderId}/ship":
+    post:
+      tags: ["Orders"]
+      summary: "发货"
+      operationId: "postAdminOrdersOrderIdShip"
+      x-permission: "order:ship"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/OrderDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"logisticsNo":{"type":"string","maxLength":100}},"required":["logisticsNo"]}}
+  "/admin/orders/{orderId}/after-sales":
+    get:
+      tags: ["Orders"]
+      summary: "后台售后历史"
+      operationId: "getAdminOrdersOrderIdAfterSales"
+      x-permission: "order:manage"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AfterSaleListResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/after-sales/{afterSaleId}/review":
+    put:
+      tags: ["Orders"]
+      summary: "售后审核"
+      operationId: "putAdminAfterSalesAfterSaleIdReview"
+      x-permission: "after-sale:review"
+      parameters:
+        -
+          name: "afterSaleId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AfterSaleResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                reviewStatus: {"type":"integer","enum":[1,2]}
+                rejectReason: {"type":"string","maxLength":500}
+                rejectEvidenceUrls: {"type":"array","items":{"type":"string","maxLength":512},"maxItems":3}
+              required: ["reviewStatus"]
+  "/admin/after-sales/{afterSaleId}/resolve":
+    post:
+      tags: ["Orders"]
+      summary: "售后办结"
+      operationId: "postAdminAfterSalesAfterSaleIdResolve"
+      x-permission: "after-sale:review"
+      parameters:
+        -
+          name: "afterSaleId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AfterSaleResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content: {"application/json":{"schema":{"type":"object","properties":{"exchangeLogisticsNo":{"type":"string","maxLength":100}}}}}
+  "/app/products/{productId}/reviews":
+    get:
+      tags: ["Reviews"]
+      summary: "公开商品评价"
+      operationId: "getAppProductsProductIdReviews"
+      security: []
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/PublicReviewPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/order-items/{orderItemId}/reviews":
+    post:
+      tags: ["Reviews"]
+      summary: "提交评价"
+      operationId: "postAppOrderItemsOrderItemIdReviews"
+      parameters:
+        -
+          name: "orderItemId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ReviewResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ReviewInput"}}}}
+  "/admin/reviews":
+    get:
+      tags: ["Reviews"]
+      summary: "评价分页"
+      operationId: "getAdminReviews"
+      x-permission: "review:read"
+      parameters:
+        - {"name":"orderNo","in":"query","required":false,"schema":{"type":"string","maxLength":40}}
+        - {"name":"rating","in":"query","required":false,"schema":{"type":"integer","enum":[1,2,3,4,5]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/ReviewPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/reviews/{reviewId}":
+    get:
+      tags: ["Reviews"]
+      summary: "评价详情"
+      operationId: "getAdminReviewsReviewId"
+      x-permission: "review:read"
+      parameters:
+        -
+          name: "reviewId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ReviewResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    delete:
+      tags: ["Reviews"]
+      summary: "软删除评价"
+      operationId: "deleteAdminReviewsReviewId"
+      x-permission: "review:delete"
+      parameters:
+        -
+          name: "reviewId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/dashboard":
+    get:
+      tags: ["Dashboard"]
+      summary: "汇总及趋势"
+      operationId: "getAdminDashboard"
+      x-permission: "dashboard:read"
+      parameters:
+        - {"name":"from","in":"query","required":false,"schema":{"type":"string","format":"date"}}
+        - {"name":"to","in":"query","required":false,"schema":{"type":"string","format":"date"}}
+      responses:
+        "200": {"$ref":"#/components/responses/DashboardResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/app/conversations":
+    get:
+      tags: ["AI"]
+      summary: "会话分页"
+      operationId: "getAppConversations"
+      parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/PageSize"}]
+      responses:
+        "200": {"$ref":"#/components/responses/ConversationPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["AI"]
+      summary: "新建会话"
+      operationId: "postAppConversations"
+      responses:
+        "200": {"$ref":"#/components/responses/ConversationResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content: {"application/json":{"schema":{"type":"object","properties":{"title":{"type":"string","maxLength":100}}}}}
+  "/app/conversations/{conversationId}/messages":
+    get:
+      tags: ["AI"]
+      summary: "消息历史"
+      operationId: "getAppConversationsConversationIdMessages"
+      parameters:
+        -
+          name: "conversationId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/MessagePageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["AI"]
+      summary: "流式问答"
+      operationId: "postAppConversationsConversationIdMessages"
+      parameters:
+        -
+          name: "conversationId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200":
+          description: "SSE：delta、done、error 事件的 data 为 JSON"
+          content:
+            "text/event-stream":
+              schema: {"type":"string"}
+              example: "event: delta\ndata: {\"content\":\"你好\"}\n\nevent: done\ndata: {\"messageId\":\"1001\"}\n\n"
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"content":{"type":"string","maxLength":4000}},"required":["content"]}}
+  "/app/conversations/{conversationId}":
+    delete:
+      tags: ["AI"]
+      summary: "永久删除会话"
+      operationId: "deleteAppConversationsConversationId"
+      parameters:
+        -
+          name: "conversationId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/files":
+    post:
+      tags: ["Files"]
+      summary: "上传文件"
+      operationId: "postFiles"
+      description: "文件目的决定授权及公开或私有访问。"
+      responses:
+        "200": {"$ref":"#/components/responses/UploadResultResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "multipart/form-data":
+            schema:
+              type: "object"
+              properties:
+                file: {"type":"string","format":"binary"}
+                purpose: {"type":"string","enum":["avatar","work","course","product","credential","after-sale"]}
+              required: ["file","purpose"]
+  "/files/{fileId}":
+    get:
+      tags: ["Files"]
+      summary: "私有文件访问"
+      operationId: "getFilesFileId"
+      description: "文件存储标识及私有访问方案按 D09 确认。"
+      parameters:
+        - {"name":"fileId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+      responses:
+        "200": {"description":"私有文件内容","content":{"application/octet-stream":{"schema":{"type":"string","format":"binary"}}}}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/works":
+    get:
+      tags: ["Heritage"]
+      summary: "作品分页"
+      operationId: "getAdminWorks"
+      x-permission: "work:manage"
+      parameters:
+        - {"name":"keyword","in":"query","required":false,"schema":{"type":"string","maxLength":200}}
+        - {"name":"category","in":"query","required":false,"schema":{"type":"string","maxLength":50}}
+        - {"name":"region","in":"query","required":false,"schema":{"type":"string","maxLength":100}}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[0,1,2,3]}}
+        - {"name":"createdFrom","in":"query","required":false,"schema":{"type":"string","format":"date-time"}}
+        - {"name":"createdTo","in":"query","required":false,"schema":{"type":"string","format":"date-time"}}
+        - {"name":"sort","in":"query","required":false,"schema":{"type":"string","enum":["publishedAt","createdAt","title"]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/WorkPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["Heritage"]
+      summary: "新增作品"
+      operationId: "postAdminWorks"
+      x-permission: "work:manage"
+      responses:
+        "200": {"$ref":"#/components/responses/WorkResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WorkInput"}}}}
+  "/admin/works/{workId}":
+    get:
+      tags: ["Heritage"]
+      summary: "作品详情"
+      operationId: "getAdminWorksWorkId"
+      x-permission: "work:manage"
+      parameters:
+        - {"name":"workId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+      responses:
+        "200": {"$ref":"#/components/responses/WorkDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Heritage"]
+      summary: "修改作品"
+      operationId: "putAdminWorksWorkId"
+      x-permission: "work:manage"
+      parameters:
+        - {"name":"workId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+      responses:
+        "200": {"$ref":"#/components/responses/WorkResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WorkInput"}}}}
+    delete:
+      tags: ["Heritage"]
+      summary: "删除作品"
+      operationId: "deleteAdminWorksWorkId"
+      x-permission: "work:manage"
+      parameters:
+        - {"name":"workId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/inheritors":
+    get:
+      tags: ["Inheritors"]
+      summary: "传承人分页"
+      operationId: "getAdminInheritors"
+      x-permission: "inheritor:manage"
+      parameters:
+        - {"name":"name","in":"query","required":false,"schema":{"type":"string","maxLength":50}}
+        - {"name":"title","in":"query","required":false,"schema":{"type":"string","maxLength":100}}
+        - {"name":"region","in":"query","required":false,"schema":{"type":"string","maxLength":100}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/InheritorPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["Inheritors"]
+      summary: "新增传承人"
+      operationId: "postAdminInheritors"
+      x-permission: "inheritor:manage"
+      responses:
+        "200": {"$ref":"#/components/responses/InheritorResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/InheritorInput"}}}}
+  "/admin/inheritors/{inheritorId}":
+    get:
+      tags: ["Inheritors"]
+      summary: "传承人详情"
+      operationId: "getAdminInheritorsInheritorId"
+      x-permission: "inheritor:manage"
+      parameters:
+        -
+          name: "inheritorId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/InheritorDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Inheritors"]
+      summary: "修改传承人"
+      operationId: "putAdminInheritorsInheritorId"
+      x-permission: "inheritor:manage"
+      parameters:
+        -
+          name: "inheritorId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/InheritorResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/InheritorInput"}}}}
+    delete:
+      tags: ["Inheritors"]
+      summary: "删除传承人"
+      operationId: "deleteAdminInheritorsInheritorId"
+      x-permission: "inheritor:manage"
+      parameters:
+        -
+          name: "inheritorId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/activities":
+    get:
+      tags: ["Activities"]
+      summary: "活动分页"
+      operationId: "getAdminActivities"
+      x-permission: "activity:manage"
+      parameters:
+        - {"name":"keyword","in":"query","required":false,"schema":{"type":"string","maxLength":200}}
+        - {"name":"activityType","in":"query","required":false,"schema":{"type":"integer","enum":[1,2,3,4]}}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[0,1,2,3]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/ActivityPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["Activities"]
+      summary: "新增活动"
+      operationId: "postAdminActivities"
+      x-permission: "activity:manage"
+      responses:
+        "200": {"$ref":"#/components/responses/ActivityResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ActivityInput"}}}}
+  "/admin/activities/{activityId}":
+    get:
+      tags: ["Activities"]
+      summary: "活动详情"
+      operationId: "getAdminActivitiesActivityId"
+      x-permission: "activity:manage"
+      parameters:
+        -
+          name: "activityId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ActivityResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Activities"]
+      summary: "修改活动"
+      operationId: "putAdminActivitiesActivityId"
+      x-permission: "activity:manage"
+      parameters:
+        -
+          name: "activityId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ActivityResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ActivityInput"}}}}
+    delete:
+      tags: ["Activities"]
+      summary: "删除活动"
+      operationId: "deleteAdminActivitiesActivityId"
+      x-permission: "activity:manage"
+      parameters:
+        -
+          name: "activityId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/courses":
+    get:
+      tags: ["Courses"]
+      summary: "课程分页"
+      operationId: "getAdminCourses"
+      x-permission: "course:manage"
+      parameters:
+        - {"name":"keyword","in":"query","required":false,"schema":{"type":"string","maxLength":200}}
+        - {"name":"difficulty","in":"query","required":false,"schema":{"type":"integer","enum":[1,2,3]}}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[0,1]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/CoursePageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["Courses"]
+      summary: "新增课程"
+      operationId: "postAdminCourses"
+      x-permission: "course:manage"
+      responses:
+        "200": {"$ref":"#/components/responses/CourseResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CourseInput"}}}}
+  "/admin/courses/{courseId}":
+    get:
+      tags: ["Courses"]
+      summary: "课程详情"
+      operationId: "getAdminCoursesCourseId"
+      x-permission: "course:manage"
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/CourseDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Courses"]
+      summary: "修改课程"
+      operationId: "putAdminCoursesCourseId"
+      x-permission: "course:manage"
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/CourseResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CourseInput"}}}}
+    delete:
+      tags: ["Courses"]
+      summary: "删除课程"
+      operationId: "deleteAdminCoursesCourseId"
+      x-permission: "course:manage"
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/courses/{courseId}/chapters":
+    get:
+      tags: ["Courses"]
+      summary: "章节分页"
+      operationId: "getAdminCoursesCourseIdChapters"
+      x-permission: "chapter:manage"
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/ChapterPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["Courses"]
+      summary: "新增章节"
+      operationId: "postAdminCoursesCourseIdChapters"
+      x-permission: "chapter:manage"
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ChapterResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ChapterInput"}}}}
+  "/admin/courses/{courseId}/chapters/{chapterId}":
+    get:
+      tags: ["Courses"]
+      summary: "章节详情"
+      operationId: "getAdminCoursesCourseIdChaptersChapterId"
+      x-permission: "chapter:manage"
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        -
+          name: "chapterId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ChapterResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Courses"]
+      summary: "修改章节"
+      operationId: "putAdminCoursesCourseIdChaptersChapterId"
+      x-permission: "chapter:manage"
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        -
+          name: "chapterId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ChapterResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ChapterInput"}}}}
+    delete:
+      tags: ["Courses"]
+      summary: "删除章节"
+      operationId: "deleteAdminCoursesCourseIdChaptersChapterId"
+      x-permission: "chapter:manage"
+      parameters:
+        -
+          name: "courseId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        -
+          name: "chapterId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/product-categories":
+    get:
+      tags: ["Products"]
+      summary: "商品分类分页"
+      operationId: "getAdminProductCategories"
+      x-permission: "category:manage"
+      parameters:
+        - {"name":"name","in":"query","required":false,"schema":{"type":"string","maxLength":50}}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[0,1]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/CategoryPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["Products"]
+      summary: "新增商品分类"
+      operationId: "postAdminProductCategories"
+      x-permission: "category:manage"
+      responses:
+        "200": {"$ref":"#/components/responses/CategoryResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CategoryInput"}}}}
+  "/admin/product-categories/{categoryId}":
+    get:
+      tags: ["Products"]
+      summary: "商品分类详情"
+      operationId: "getAdminProductCategoriesCategoryId"
+      x-permission: "category:manage"
+      parameters:
+        -
+          name: "categoryId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/CategoryResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Products"]
+      summary: "修改商品分类"
+      operationId: "putAdminProductCategoriesCategoryId"
+      x-permission: "category:manage"
+      parameters:
+        -
+          name: "categoryId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/CategoryResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CategoryInput"}}}}
+    delete:
+      tags: ["Products"]
+      summary: "删除商品分类"
+      operationId: "deleteAdminProductCategoriesCategoryId"
+      x-permission: "category:manage"
+      parameters:
+        -
+          name: "categoryId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/admin/products":
+    get:
+      tags: ["Products"]
+      summary: "商品分页"
+      operationId: "getAdminProducts"
+      x-permission: "product:manage"
+      parameters:
+        - {"name":"keyword","in":"query","required":false,"schema":{"type":"string","maxLength":200}}
+        -
+          name: "categoryId"
+          in: "query"
+          required: false
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[0,1]}}
+        - {"name":"auditStatus","in":"query","required":false,"schema":{"type":"integer","enum":[0,1,2]}}
+        - {"name":"minStock","in":"query","required":false,"schema":{"type":"integer","minimum":0}}
+        - {"name":"maxStock","in":"query","required":false,"schema":{"type":"integer","minimum":0}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/AdminProductPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["Products"]
+      summary: "新增商品"
+      operationId: "postAdminProducts"
+      x-permission: "product:manage"
+      responses:
+        "200": {"$ref":"#/components/responses/AdminProductResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductCreate"}}}}
+  "/admin/products/{productId}":
+    get:
+      tags: ["Products"]
+      summary: "商品详情"
+      operationId: "getAdminProductsProductId"
+      x-permission: "product:manage"
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AdminProductResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Products"]
+      summary: "修改商品"
+      operationId: "putAdminProductsProductId"
+      x-permission: "product:manage"
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AdminProductResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductInput"}}}}
+    delete:
+      tags: ["Products"]
+      summary: "删除商品"
+      operationId: "deleteAdminProductsProductId"
+      x-permission: "product:manage"
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+components:
+  securitySchemes: {"bearerAuth":{"type":"http","scheme":"bearer","bearerFormat":"JWT"}}
+  schemas:
+    Error:
+      type: "object"
+      properties: {"code":{"type":"integer","format":"int32"},"message":{"type":"string"},"data":{"type":"object","nullable":true}}
+      required: ["code","message","data"]
+    User:
+      type: "object"
+      properties:
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        username: {"type":"string","maxLength":50}
+        roleId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        accountType: {"type":"integer","enum":[1,2,3]}
+        status: {"type":"integer","enum":[-1,0,1]}
+        nickname: {"type":"string","maxLength":50,"nullable":true}
+        realName: {"type":"string","maxLength":50,"nullable":true}
+        avatarUrl: {"type":"string","maxLength":512,"nullable":true}
+        email: {"type":"string","format":"email","maxLength":128,"nullable":true}
+        phone: {"type":"string","maxLength":20,"nullable":true}
+        gender: {"type":"integer","enum":[0,1,2]}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+      required: ["id","username","accountType","status"]
+    ProfileInput:
+      type: "object"
+      properties:
+        nickname: {"type":"string","maxLength":50}
+        realName: {"type":"string","maxLength":50}
+        avatarUrl: {"type":"string","maxLength":512}
+        email: {"type":"string","format":"email","maxLength":128}
+        phone: {"type":"string","maxLength":20}
+        gender: {"type":"integer","enum":[0,1,2]}
+        verificationCode: {"type":"string","maxLength":10}
+    RegisterInput:
+      type: "object"
+      properties:
+        username: {"type":"string","maxLength":50}
+        password: {"type":"string","format":"password","minLength":8,"maxLength":64}
+        confirmPassword: {"type":"string","format":"password","minLength":8,"maxLength":64}
+        email: {"type":"string","format":"email","maxLength":128}
+        phone: {"type":"string","maxLength":20}
+        verificationCode: {"type":"string","maxLength":10}
+      required: ["username","password","confirmPassword","email","phone","verificationCode"]
+    LoginResult:
+      type: "object"
+      properties: {"token":{"type":"string"},"expiresIn":{"type":"integer","minimum":1},"user":{"$ref":"#/components/schemas/User"}}
+      required: ["token","expiresIn","user"]
+    Captcha:
+      type: "object"
+      properties: {"captchaId":{"type":"string"},"image":{"type":"string"}}
+      required: ["captchaId","image"]
+    RoleInput:
+      type: "object"
+      properties:
+        roleCode: {"type":"string","maxLength":50}
+        name: {"type":"string","maxLength":50}
+        accountType: {"type":"integer","enum":[1,2,3]}
+        status: {"type":"integer","enum":[0,1]}
+      required: ["roleCode","name","accountType"]
+    Role:
+      type: "object"
+      properties:
+        roleCode: {"type":"string","maxLength":50}
+        name: {"type":"string","maxLength":50}
+        accountType: {"type":"integer","enum":[1,2,3]}
+        status: {"type":"integer","enum":[0,1]}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+      required: ["roleCode","name","accountType","id"]
+    Menu:
+      type: "object"
+      properties:
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        parentId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001","nullable":true}
+        menuCode: {"type":"string","maxLength":64}
+        name: {"type":"string","maxLength":50}
+        menuType: {"type":"integer","enum":[1,2,3]}
+        routePath: {"type":"string","maxLength":200,"nullable":true}
+        permissionCode: {"type":"string","maxLength":100,"nullable":true}
+        sortOrder: {"type":"integer","minimum":0}
+        status: {"type":"integer","enum":[0,1]}
+        children: {"type":"array","items":{"$ref":"#/components/schemas/Menu"}}
+      required: ["id","menuCode","name","menuType"]
+    ApplicationInput:
+      type: "object"
+      properties:
+        certificationName: {"type":"string","maxLength":100}
+        contactName: {"type":"string","maxLength":50}
+        contactPhone: {"type":"string","maxLength":20}
+        description: {"type":"string","maxLength":1000}
+        credentialUrls: {"type":"array","items":{"type":"string","maxLength":512}}
+      required: ["certificationName","contactName","contactPhone"]
+    Application:
+      type: "object"
+      properties:
+        certificationName: {"type":"string","maxLength":100}
+        contactName: {"type":"string","maxLength":50}
+        contactPhone: {"type":"string","maxLength":20}
+        description: {"type":"string","maxLength":1000}
+        credentialUrls: {"type":"array","items":{"type":"string","maxLength":512}}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        userId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        createdAt: {"type":"string","format":"date-time"}
+        status: {"type":"integer","enum":[0,1,2]}
+        reviewerId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001","nullable":true}
+        reviewedAt: {"type":"string","format":"date-time","nullable":true}
+        rejectReason: {"type":"string","maxLength":500,"nullable":true}
+      required: ["certificationName","contactName","contactPhone","id","status"]
+    Merchant:
+      type: "object"
+      properties:
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        username: {"type":"string","maxLength":50}
+        roleId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        accountType: {"type":"integer","enum":[1,2,3]}
+        status: {"type":"integer","enum":[-1,0,1]}
+        nickname: {"type":"string","maxLength":50,"nullable":true}
+        realName: {"type":"string","maxLength":50,"nullable":true}
+        avatarUrl: {"type":"string","maxLength":512,"nullable":true}
+        email: {"type":"string","format":"email","maxLength":128,"nullable":true}
+        phone: {"type":"string","maxLength":20,"nullable":true}
+        gender: {"type":"integer","enum":[0,1,2]}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+        certificationName: {"type":"string","maxLength":100,"nullable":true}
+      required: ["id","username","accountType","status"]
+    WorkInput:
+      type: "object"
+      properties:
+        title: {"type":"string","maxLength":200}
+        category: {"type":"string","maxLength":50}
+        region: {"type":"string","maxLength":100}
+        summary: {"type":"string","maxLength":500}
+        content: {"type":"string"}
+        coverUrl: {"type":"string","maxLength":512}
+      required: ["title","category"]
+    MediaInput:
+      type: "object"
+      properties:
+        mediaType: {"type":"integer","enum":[1,2,3,4]}
+        fileUrl: {"type":"string","maxLength":512}
+        sortOrder: {"type":"integer","minimum":0}
+      required: ["mediaType","fileUrl"]
+    Media:
+      type: "object"
+      properties:
+        mediaType: {"type":"integer","enum":[1,2,3,4]}
+        fileUrl: {"type":"string","maxLength":512}
+        sortOrder: {"type":"integer","minimum":0}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        workId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      required: ["mediaType","fileUrl","id","workId"]
+    InheritorInput:
+      type: "object"
+      properties:
+        name: {"type":"string","maxLength":50}
+        title: {"type":"string","maxLength":100}
+        region: {"type":"string","maxLength":100}
+        avatarUrl: {"type":"string","maxLength":512}
+        introduction: {"type":"string"}
+      required: ["name"]
+    Inheritor:
+      type: "object"
+      properties:
+        name: {"type":"string","maxLength":50}
+        title: {"type":"string","maxLength":100}
+        region: {"type":"string","maxLength":100}
+        avatarUrl: {"type":"string","maxLength":512}
+        introduction: {"type":"string"}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+      required: ["name","id"]
+    Work:
+      type: "object"
+      properties:
+        title: {"type":"string","maxLength":200}
+        category: {"type":"string","maxLength":50}
+        region: {"type":"string","maxLength":100}
+        summary: {"type":"string","maxLength":500}
+        content: {"type":"string"}
+        coverUrl: {"type":"string","maxLength":512}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+        createdBy: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        status: {"type":"integer","enum":[0,1,2,3]}
+        publishedAt: {"type":"string","format":"date-time","nullable":true}
+      required: ["title","category","id","status"]
+    Creator:
+      type: "object"
+      properties:
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        username: {"type":"string","maxLength":50}
+        nickname: {"type":"string","maxLength":50,"nullable":true}
+      required: ["id"]
+    WorkDetail:
+      type: "object"
+      properties:
+        title: {"type":"string","maxLength":200}
+        category: {"type":"string","maxLength":50}
+        region: {"type":"string","maxLength":100}
+        summary: {"type":"string","maxLength":500}
+        content: {"type":"string"}
+        coverUrl: {"type":"string","maxLength":512}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+        createdBy: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        status: {"type":"integer","enum":[0,1,2,3]}
+        publishedAt: {"type":"string","format":"date-time","nullable":true}
+        media: {"type":"array","items":{"$ref":"#/components/schemas/Media"}}
+        creator: {"$ref":"#/components/schemas/Creator"}
+        inheritors: {"type":"array","items":{"$ref":"#/components/schemas/Inheritor"}}
+        relatedWorks: {"type":"array","items":{"$ref":"#/components/schemas/Work"}}
+      required: ["title","category","id","status","media","inheritors","relatedWorks"]
+    InheritorDetail:
+      type: "object"
+      properties:
+        name: {"type":"string","maxLength":50}
+        title: {"type":"string","maxLength":100}
+        region: {"type":"string","maxLength":100}
+        avatarUrl: {"type":"string","maxLength":512}
+        introduction: {"type":"string"}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+        works: {"type":"array","items":{"$ref":"#/components/schemas/Work"}}
+      required: ["name","id","works"]
+    ActivityInput:
+      type: "object"
+      properties:
+        title: {"type":"string","maxLength":200}
+        activityType: {"type":"integer","enum":[1,2,3,4]}
+        startAt: {"type":"string","format":"date-time"}
+        endAt: {"type":"string","format":"date-time"}
+        coverUrl: {"type":"string","maxLength":512}
+        location: {"type":"string","maxLength":255}
+        description: {"type":"string"}
+      required: ["title","activityType","startAt","endAt"]
+    Activity:
+      type: "object"
+      properties:
+        title: {"type":"string","maxLength":200}
+        activityType: {"type":"integer","enum":[1,2,3,4]}
+        startAt: {"type":"string","format":"date-time"}
+        endAt: {"type":"string","format":"date-time"}
+        coverUrl: {"type":"string","maxLength":512}
+        location: {"type":"string","maxLength":255}
+        description: {"type":"string"}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        status: {"type":"integer","enum":[0,1,2,3]}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+      required: ["title","activityType","startAt","endAt","id","status"]
+    RegistrationInput:
+      type: "object"
+      properties: {"contactName":{"type":"string","maxLength":50},"contactPhone":{"type":"string","maxLength":20}}
+      required: ["contactName","contactPhone"]
+    Registration:
+      type: "object"
+      properties:
+        contactName: {"type":"string","maxLength":50}
+        contactPhone: {"type":"string","maxLength":20}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        activityId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        userId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        reviewStatus: {"type":"integer","enum":[0,1,2]}
+        checkedInAt: {"type":"string","format":"date-time","nullable":true}
+        createdAt: {"type":"string","format":"date-time"}
+      required: ["contactName","contactPhone","id","activityId","reviewStatus"]
+    CourseInput:
+      type: "object"
+      properties:
+        title: {"type":"string","maxLength":200}
+        difficulty: {"type":"integer","enum":[1,2,3]}
+        coverUrl: {"type":"string","maxLength":512}
+        introduction: {"type":"string"}
+      required: ["title","difficulty"]
+    ChapterInput:
+      type: "object"
+      properties:
+        title: {"type":"string","maxLength":200}
+        sortOrder: {"type":"integer","minimum":0}
+        content: {"type":"string"}
+        videoUrl: {"type":"string","maxLength":512}
+      required: ["title"]
+    ChapterSummary:
+      type: "object"
+      properties:
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        courseId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        title: {"type":"string","maxLength":200}
+        sortOrder: {"type":"integer","minimum":0}
+      required: ["id","title"]
+    Chapter:
+      type: "object"
+      properties:
+        title: {"type":"string","maxLength":200}
+        sortOrder: {"type":"integer","minimum":0}
+        content: {"type":"string"}
+        videoUrl: {"type":"string","maxLength":512}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        courseId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+      required: ["title","id"]
+    Course:
+      type: "object"
+      properties:
+        title: {"type":"string","maxLength":200}
+        difficulty: {"type":"integer","enum":[1,2,3]}
+        coverUrl: {"type":"string","maxLength":512}
+        introduction: {"type":"string"}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        status: {"type":"integer","enum":[0,1]}
+        chapterCount: {"type":"integer","minimum":0}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+      required: ["title","difficulty","id","status","chapterCount"]
+    CourseDetail:
+      type: "object"
+      properties:
+        title: {"type":"string","maxLength":200}
+        difficulty: {"type":"integer","enum":[1,2,3]}
+        coverUrl: {"type":"string","maxLength":512}
+        introduction: {"type":"string"}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        status: {"type":"integer","enum":[0,1]}
+        chapterCount: {"type":"integer","minimum":0}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+        chapters: {"type":"array","items":{"$ref":"#/components/schemas/ChapterSummary"}}
+      required: ["title","difficulty","id","status","chapterCount","chapters"]
+    StudyInput:
+      type: "object"
+      properties:
+        lastChapterId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        positionSeconds: {"type":"integer","minimum":0}
+        progress: {"type":"integer","minimum":0,"maximum":100}
+      required: ["lastChapterId","positionSeconds","progress"]
+    StudyRecord:
+      type: "object"
+      properties:
+        lastChapterId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        positionSeconds: {"type":"integer","minimum":0}
+        progress: {"type":"integer","minimum":0,"maximum":100}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        courseId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        updatedAt: {"type":"string","format":"date-time"}
+      required: ["lastChapterId","positionSeconds","progress","id"]
+    CategoryInput:
+      type: "object"
+      properties: {"name":{"type":"string","maxLength":50},"status":{"type":"integer","enum":[0,1]}}
+      required: ["name"]
+    Category:
+      type: "object"
+      properties:
+        name: {"type":"string","maxLength":50}
+        status: {"type":"integer","enum":[0,1]}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+      required: ["name","id"]
+    ProductInput:
+      type: "object"
+      properties:
+        categoryId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        title: {"type":"string","maxLength":200}
+        subtitle: {"type":"string","maxLength":255}
+        price: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        coverUrl: {"type":"string","maxLength":512}
+        images: {"type":"array","items":{"type":"string","maxLength":512},"maxItems":10}
+        description: {"type":"string"}
+      required: ["categoryId","title","price"]
+    ProductCreate:
+      type: "object"
+      properties:
+        categoryId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        title: {"type":"string","maxLength":200}
+        subtitle: {"type":"string","maxLength":255}
+        price: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        coverUrl: {"type":"string","maxLength":512}
+        images: {"type":"array","items":{"type":"string","maxLength":512},"maxItems":10}
+        description: {"type":"string"}
+        stock: {"type":"integer","minimum":0}
+      required: ["categoryId","title","price","stock"]
+    Product:
+      type: "object"
+      properties:
+        categoryId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        title: {"type":"string","maxLength":200}
+        subtitle: {"type":"string","maxLength":255}
+        price: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        coverUrl: {"type":"string","maxLength":512}
+        images: {"type":"array","items":{"type":"string","maxLength":512},"maxItems":10}
+        description: {"type":"string"}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        merchantId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        stock: {"type":"integer","minimum":0}
+        status: {"type":"integer","enum":[0,1]}
+        auditStatus: {"type":"integer","enum":[0,1,2]}
+        available: {"type":"boolean"}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+      required: ["categoryId","title","price","id","stock","available"]
+    AdminProduct:
+      type: "object"
+      properties:
+        categoryId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        title: {"type":"string","maxLength":200}
+        subtitle: {"type":"string","maxLength":255}
+        price: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        coverUrl: {"type":"string","maxLength":512}
+        images: {"type":"array","items":{"type":"string","maxLength":512},"maxItems":10}
+        description: {"type":"string"}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        merchantId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        stock: {"type":"integer","minimum":0}
+        status: {"type":"integer","enum":[0,1]}
+        auditStatus: {"type":"integer","enum":[0,1,2]}
+        available: {"type":"boolean"}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+        auditRemark: {"type":"string","maxLength":500,"nullable":true}
+      required: ["categoryId","title","price","id","stock","available"]
+    Favorite:
+      type: "object"
+      properties:
+        product: {"$ref":"#/components/schemas/Product"}
+        createdAt: {"type":"string","format":"date-time"}
+        available: {"type":"boolean"}
+      required: ["product","available"]
+    AddressInput:
+      type: "object"
+      properties:
+        recipient: {"type":"string","maxLength":50}
+        phone: {"type":"string","maxLength":20}
+        province: {"type":"string","maxLength":50}
+        city: {"type":"string","maxLength":50}
+        district: {"type":"string","maxLength":50}
+        detail: {"type":"string","maxLength":255}
+        isDefault: {"type":"boolean"}
+      required: ["recipient","phone","province","city","district","detail"]
+    Address:
+      type: "object"
+      properties:
+        recipient: {"type":"string","maxLength":50}
+        phone: {"type":"string","maxLength":20}
+        province: {"type":"string","maxLength":50}
+        city: {"type":"string","maxLength":50}
+        district: {"type":"string","maxLength":50}
+        detail: {"type":"string","maxLength":255}
+        isDefault: {"type":"boolean"}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      required: ["recipient","phone","province","city","district","detail","id"]
+    CartItem:
+      type: "object"
+      properties:
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        product: {"$ref":"#/components/schemas/Product"}
+        quantity: {"type":"integer","minimum":1}
+        available: {"type":"boolean"}
+        createdAt: {"type":"string","format":"date-time"}
+      required: ["id","product","quantity","available"]
+    CheckoutInput:
+      type: "object"
+      properties:
+        cartItemIds: {"type":"array","items":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"},"maxItems":100,"minItems":1}
+        addressId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      required: ["cartItemIds","addressId"]
+    OrderCreate:
+      type: "object"
+      properties:
+        cartItemIds: {"type":"array","items":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"},"maxItems":100,"minItems":1}
+        addressId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        expectedTotal: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        remark: {"type":"string","maxLength":500}
+      required: ["cartItemIds","addressId","expectedTotal"]
+    QuoteItem:
+      type: "object"
+      properties:
+        productId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        productTitle: {"type":"string","maxLength":200}
+        unitPrice: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        quantity: {"type":"integer","minimum":1}
+        subtotal: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+      required: ["productId","productTitle","unitPrice","quantity","subtotal"]
+    QuoteGroup:
+      type: "object"
+      properties:
+        merchantId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        items: {"type":"array","items":{"$ref":"#/components/schemas/QuoteItem"}}
+        totalAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+      required: ["merchantId","items","totalAmount"]
+    Quote:
+      type: "object"
+      properties:
+        groups: {"type":"array","items":{"$ref":"#/components/schemas/QuoteGroup"}}
+        totalAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+      required: ["groups","totalAmount"]
+    OrderItem:
+      type: "object"
+      properties:
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        productId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        productTitle: {"type":"string","maxLength":200}
+        productCover: {"type":"string","maxLength":512,"nullable":true}
+        unitPrice: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        quantity: {"type":"integer","minimum":1}
+        subtotal: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        reviewed: {"type":"boolean"}
+      required: ["id","productId","productTitle","unitPrice","quantity","subtotal","reviewed"]
+    AfterSaleInput:
+      type: "object"
+      properties:
+        serviceType: {"type":"integer","enum":[1,2]}
+        reason: {"type":"string","maxLength":1000}
+        evidenceUrls: {"type":"array","items":{"type":"string","maxLength":512},"maxItems":3,"minItems":1}
+      required: ["serviceType","reason","evidenceUrls"]
+    AfterSale:
+      type: "object"
+      properties:
+        serviceType: {"type":"integer","enum":[1,2]}
+        reason: {"type":"string","maxLength":1000}
+        evidenceUrls: {"type":"array","items":{"type":"string","maxLength":512},"maxItems":3,"minItems":1}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        orderId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        reviewStatus: {"type":"integer","enum":[0,1,2]}
+        reviewerId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001","nullable":true}
+        reviewedAt: {"type":"string","format":"date-time","nullable":true}
+        rejectReason: {"type":"string","maxLength":500,"nullable":true}
+        rejectEvidenceUrls: {"type":"array","items":{"type":"string","maxLength":512},"maxItems":3}
+        exchangeLogisticsNo: {"type":"string","maxLength":100,"nullable":true}
+        resolvedAt: {"type":"string","format":"date-time","nullable":true}
+        createdAt: {"type":"string","format":"date-time"}
+      required: ["serviceType","reason","evidenceUrls","id","orderId","reviewStatus"]
+    Order:
+      type: "object"
+      properties:
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        orderNo: {"type":"string","maxLength":40}
+        buyerId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        merchantId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        status: {"type":"integer","enum":[0,1,2,3,4]}
+        displayStatus: {"type":"integer","enum":[0,1,2,3,4,5,6,7,8,9,10,11]}
+        totalAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        paidAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        refundedAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        paidAt: {"type":"string","format":"date-time","nullable":true}
+        shippedAt: {"type":"string","format":"date-time","nullable":true}
+        completedAt: {"type":"string","format":"date-time","nullable":true}
+        closedAt: {"type":"string","format":"date-time","nullable":true}
+        refundedAt: {"type":"string","format":"date-time","nullable":true}
+        createdAt: {"type":"string","format":"date-time"}
+        items: {"type":"array","items":{"$ref":"#/components/schemas/OrderItem"}}
+      required: ["id","orderNo","status","displayStatus","totalAmount","paidAmount","refundedAmount","items"]
+    OrderDetail:
+      type: "object"
+      properties:
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        orderNo: {"type":"string","maxLength":40}
+        buyerId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        merchantId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        status: {"type":"integer","enum":[0,1,2,3,4]}
+        displayStatus: {"type":"integer","enum":[0,1,2,3,4,5,6,7,8,9,10,11]}
+        totalAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        paidAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        refundedAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        paidAt: {"type":"string","format":"date-time","nullable":true}
+        shippedAt: {"type":"string","format":"date-time","nullable":true}
+        completedAt: {"type":"string","format":"date-time","nullable":true}
+        closedAt: {"type":"string","format":"date-time","nullable":true}
+        refundedAt: {"type":"string","format":"date-time","nullable":true}
+        createdAt: {"type":"string","format":"date-time"}
+        items: {"type":"array","items":{"$ref":"#/components/schemas/OrderItem"}}
+        recipient: {"type":"string","maxLength":50}
+        recipientPhone: {"type":"string","maxLength":20}
+        recipientAddress: {"type":"string","maxLength":512}
+        remark: {"type":"string","maxLength":500,"nullable":true}
+        logisticsNo: {"type":"string","maxLength":100,"nullable":true}
+        paymentMethod: {"type":"string","maxLength":32,"nullable":true}
+        afterSales: {"type":"array","items":{"$ref":"#/components/schemas/AfterSale"}}
+      required:
+        - "id"
+        - "orderNo"
+        - "status"
+        - "displayStatus"
+        - "totalAmount"
+        - "paidAmount"
+        - "refundedAmount"
+        - "items"
+        - "recipient"
+        - "recipientPhone"
+        - "recipientAddress"
+        - "afterSales"
+    ReviewInput:
+      type: "object"
+      properties: {"rating":{"type":"integer","enum":[1,2,3,4,5]},"content":{"type":"string"}}
+      required: ["rating","content"]
+    PublicReview:
+      type: "object"
+      properties:
+        rating: {"type":"integer","enum":[1,2,3,4,5]}
+        content: {"type":"string"}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        createdAt: {"type":"string","format":"date-time"}
+      required: ["rating","content","id"]
+    Review:
+      type: "object"
+      properties:
+        rating: {"type":"integer","enum":[1,2,3,4,5]}
+        content: {"type":"string"}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        createdAt: {"type":"string","format":"date-time"}
+        orderItemId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        productId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        orderNo: {"type":"string","maxLength":40}
+      required: ["rating","content","id"]
+    Home:
+      type: "object"
+      properties:
+        works: {"type":"array","items":{"$ref":"#/components/schemas/Work"}}
+        activities: {"type":"array","items":{"$ref":"#/components/schemas/Activity"}}
+        inheritors: {"type":"array","items":{"$ref":"#/components/schemas/Inheritor"}}
+        courses: {"type":"array","items":{"$ref":"#/components/schemas/Course"}}
+      required: ["works","activities","inheritors","courses"]
+    Trend:
+      type: "object"
+      properties:
+        date: {"type":"string","format":"date"}
+        orderCount: {"type":"integer","minimum":0}
+        paidAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        refundedAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        netSales: {"type":"string","pattern":"^-?[0-9]+\\.[0-9]{2}$"}
+      required: ["date","orderCount","paidAmount","refundedAmount","netSales"]
+    Dashboard:
+      type: "object"
+      properties:
+        userCount: {"type":"integer","minimum":0,"nullable":true}
+        orderCount: {"type":"integer","minimum":0}
+        productCount: {"type":"integer","minimum":0}
+        paidAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        refundedAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
+        netSales: {"type":"string","pattern":"^-?[0-9]+\\.[0-9]{2}$"}
+        trend: {"type":"array","items":{"$ref":"#/components/schemas/Trend"}}
+      required: ["orderCount","productCount","paidAmount","refundedAmount","netSales","trend"]
+    Conversation:
+      type: "object"
+      properties:
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        title: {"type":"string","maxLength":100}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+      required: ["id","title"]
+    Message:
+      type: "object"
+      properties:
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        conversationId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        role: {"type":"string","enum":["user","assistant"]}
+        content: {"type":"string"}
+        createdAt: {"type":"string","format":"date-time"}
+      required: ["id","conversationId","role","content"]
+    UploadResult:
+      type: "object"
+      properties: {"fileUrl":{"type":"string","maxLength":512},"visibility":{"type":"string","enum":["public","private"]}}
+      required: ["fileUrl","visibility"]
+  responses:
+    E400:
+      description: "参数错误"
+      content:
+        "application/json": {"schema":{"$ref":"#/components/schemas/Error"},"example":{"code":40000,"message":"参数错误","data":null}}
+    E401:
+      description: "未认证"
+      content:
+        "application/json": {"schema":{"$ref":"#/components/schemas/Error"},"example":{"code":40100,"message":"未认证","data":null}}
+    E403:
+      description: "禁止访问"
+      content:
+        "application/json": {"schema":{"$ref":"#/components/schemas/Error"},"example":{"code":40300,"message":"禁止访问","data":null}}
+    E404:
+      description: "资源不存在"
+      content:
+        "application/json": {"schema":{"$ref":"#/components/schemas/Error"},"example":{"code":40400,"message":"资源不存在","data":null}}
+    E409:
+      description: "业务冲突"
+      content:
+        "application/json": {"schema":{"$ref":"#/components/schemas/Error"},"example":{"code":40900,"message":"业务冲突","data":null}}
+    E429:
+      description: "限流"
+      content:
+        "application/json": {"schema":{"$ref":"#/components/schemas/Error"},"example":{"code":42900,"message":"限流","data":null}}
+    E500:
+      description: "服务异常"
+      content:
+        "application/json": {"schema":{"$ref":"#/components/schemas/Error"},"example":{"code":50000,"message":"服务异常","data":null}}
+    EmptyResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"type":"object","nullable":true}}
+            required: ["code","message","data"]
+    CaptchaResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Captcha"}}
+            required: ["code","message","data"]
+    UserResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/User"}}
+            required: ["code","message","data"]
+    LoginResultResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/LoginResult"}}
+            required: ["code","message","data"]
+    MenuListResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data: {"type":"array","items":{"$ref":"#/components/schemas/Menu"}}
+            required: ["code","message","data"]
+    RolePageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Role"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    RoleResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Role"}}
+            required: ["code","message","data"]
+    IdListResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data: {"type":"array","items":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
+            required: ["code","message","data"]
+    UserPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/User"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    ApplicationResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Application"}}
+            required: ["code","message","data"]
+    ApplicationPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Application"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    MerchantPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Merchant"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    MerchantResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Merchant"}}
+            required: ["code","message","data"]
+    HomeResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Home"}}
+            required: ["code","message","data"]
+    WorkPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Work"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    WorkDetailResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/WorkDetail"}}
+            required: ["code","message","data"]
+    WorkResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Work"}}
+            required: ["code","message","data"]
+    MediaResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Media"}}
+            required: ["code","message","data"]
+    InheritorPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Inheritor"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    InheritorDetailResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data: {"$ref":"#/components/schemas/InheritorDetail"}
+            required: ["code","message","data"]
+    ActivityPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Activity"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    ActivityResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Activity"}}
+            required: ["code","message","data"]
+    RegistrationResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Registration"}}
+            required: ["code","message","data"]
+    RegistrationPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Registration"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    CoursePageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Course"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    CourseDetailResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/CourseDetail"}}
+            required: ["code","message","data"]
+    ChapterSummaryListResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data: {"type":"array","items":{"$ref":"#/components/schemas/ChapterSummary"}}
+            required: ["code","message","data"]
+    ChapterResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Chapter"}}
+            required: ["code","message","data"]
+    StudyRecordResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/StudyRecord"}}
+            required: ["code","message","data"]
+    CourseResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Course"}}
+            required: ["code","message","data"]
+    CategoryListResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data: {"type":"array","items":{"$ref":"#/components/schemas/Category"}}
+            required: ["code","message","data"]
+    ProductPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Product"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    ProductResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Product"}}
+            required: ["code","message","data"]
+    FavoritePageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Favorite"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    CategoryResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Category"}}
+            required: ["code","message","data"]
+    AdminProductResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/AdminProduct"}}
+            required: ["code","message","data"]
+    AddressListResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data: {"type":"array","items":{"$ref":"#/components/schemas/Address"}}
+            required: ["code","message","data"]
+    AddressResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Address"}}
+            required: ["code","message","data"]
+    CartItemPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/CartItem"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    CartItemResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/CartItem"}}
+            required: ["code","message","data"]
+    QuoteResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Quote"}}
+            required: ["code","message","data"]
+    OrderListResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data: {"type":"array","items":{"$ref":"#/components/schemas/Order"}}
+            required: ["code","message","data"]
+    OrderPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Order"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    OrderDetailResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/OrderDetail"}}
+            required: ["code","message","data"]
+    AfterSaleResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/AfterSale"}}
+            required: ["code","message","data"]
+    AfterSaleListResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data: {"type":"array","items":{"$ref":"#/components/schemas/AfterSale"}}
+            required: ["code","message","data"]
+    PublicReviewPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/PublicReview"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    ReviewResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Review"}}
+            required: ["code","message","data"]
+    ReviewPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Review"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    DashboardResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Dashboard"}}
+            required: ["code","message","data"]
+    ConversationPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Conversation"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    ConversationResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Conversation"}}
+            required: ["code","message","data"]
+    MessagePageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Message"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    UploadResultResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/UploadResult"}}
+            required: ["code","message","data"]
+    InheritorResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/Inheritor"}}
+            required: ["code","message","data"]
+    ChapterPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Chapter"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    CategoryPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/Category"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    AdminProductPageResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data:
+                type: "object"
+                properties:
+                  records: {"type":"array","items":{"$ref":"#/components/schemas/AdminProduct"}}
+                  total: {"type":"integer","minimum":0}
+                  page: {"type":"integer","minimum":1}
+                  pageSize: {"type":"integer","minimum":1}
+                required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+  parameters:
+    Page: {"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}}
+    PageSize: {"name":"pageSize","in":"query","schema":{"type":"integer","minimum":1,"maximum":100,"default":10}}
+tags:
+  - {"name":"Auth"}
+  - {"name":"Profile"}
+  - {"name":"Roles"}
+  - {"name":"AdminUsers"}
+  - {"name":"Merchant"}
+  - {"name":"Home"}
+  - {"name":"Heritage"}
+  - {"name":"Inheritors"}
+  - {"name":"Activities"}
+  - {"name":"Courses"}
+  - {"name":"Products"}
+  - {"name":"Addresses"}
+  - {"name":"Cart"}
+  - {"name":"Orders"}
+  - {"name":"Reviews"}
+  - {"name":"Dashboard"}
+  - {"name":"AI"}
+  - {"name":"Files"}
