@@ -2,7 +2,7 @@
 
 R03/R04；heritage_work、heritage_media、inheritor、inheritor_work；OpenAPI Home、Heritage、Inheritors。
 
-- 首页按 D10 四组有效资源。作品 keyword 匹配标题/类别/地区，支持 category、region、排序和分页。详情含媒体、创作者简要信息、传承人、同类推荐；公开仅状态 2 且未删除。
+- 首页按 D10 四组有效资源。作品创建人使用 created_by_admin_id 关联 sys_admin；作品 keyword 匹配标题/类别/地区，支持 category、region、排序和分页。详情含媒体、创作者简要信息、传承人、同类推荐；公开仅状态 2 且未删除。
 - 管理端另按状态、创建时间区间筛选。创建草稿，0 草稿、1 待审、2 发布、3 下架；草稿/待审发布写 published_at，发布后下架；待审可退回草稿，草稿/下架可软删除。
 - 媒体独立记录，图片、视频、音频、文档，校验归属与类型并排序。
 - 传承人姓名、称号、地区查询，增改、详情、软删除；事务更新关联作品集合，校验双方有效，前台只显示已发布相关作品。

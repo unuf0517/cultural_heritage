@@ -1,5 +1,5 @@
 openapi: "3.0.3"
-info: {"title":"非遗文化管理平台 API","version":"1.0.0","description":"设计初稿，业务规则详见模块规格。"}
+info: {"title":"非遗文化管理平台 API","version":"1.1.0","description":"设计初稿，业务规则详见模块规格。"}
 servers: [{"url":"/api/v1"}]
 security: [{"bearerAuth":[]}]
 paths:
@@ -92,7 +92,7 @@ paths:
       operationId: "postAdminAuthLogin"
       security: []
       responses:
-        "200": {"$ref":"#/components/responses/LoginResultResult"}
+        "200": {"$ref":"#/components/responses/AdminLoginResultResult"}
         "400": {"$ref":"#/components/responses/E400"}
         "401": {"$ref":"#/components/responses/E401"}
         "403": {"$ref":"#/components/responses/E403"}
@@ -312,7 +312,6 @@ paths:
       parameters:
         - {"name":"username","in":"query","required":false,"schema":{"type":"string","maxLength":50}}
         - {"name":"email","in":"query","required":false,"schema":{"type":"string","format":"email","maxLength":128}}
-        - {"name":"accountType","in":"query","required":false,"schema":{"type":"integer","enum":[1,2,3]}}
         - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[-1,0,1]}}
         - {"$ref":"#/components/parameters/Page"}
         - {"$ref":"#/components/parameters/PageSize"}
@@ -404,6 +403,7 @@ paths:
         "429": {"$ref":"#/components/responses/E429"}
         "500": {"$ref":"#/components/responses/E500"}
       requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApplicationInput"}}}}
+      description: "由前台用户提交独立后台用户名及密码，事务创建未激活的商家账号与申请；批准后仅激活后台账号。"
     get:
       tags: ["Merchant"]
       summary: "本人申请"
@@ -512,15 +512,15 @@ paths:
         "409": {"$ref":"#/components/responses/E409"}
         "429": {"$ref":"#/components/responses/E429"}
         "500": {"$ref":"#/components/responses/E500"}
-  "/admin/merchants/{merchantId}":
+  "/admin/merchants/{adminId}":
     get:
       tags: ["Merchant"]
       summary: "商家详情"
-      operationId: "getAdminMerchantsMerchantId"
+      operationId: "getAdminMerchantsAdminId"
       x-permission: "merchant:manage"
       parameters:
         -
-          name: "merchantId"
+          name: "adminId"
           in: "path"
           required: true
           schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
@@ -536,11 +536,11 @@ paths:
     put:
       tags: ["Merchant"]
       summary: "修改商家"
-      operationId: "putAdminMerchantsMerchantId"
+      operationId: "putAdminMerchantsAdminId"
       x-permission: "merchant:manage"
       parameters:
         -
-          name: "merchantId"
+          name: "adminId"
           in: "path"
           required: true
           schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
@@ -565,15 +565,17 @@ paths:
                 email: {"type":"string","format":"email","maxLength":128}
                 phone: {"type":"string","maxLength":20}
                 avatarUrl: {"type":"string","maxLength":512}
-  "/admin/merchants/{merchantId}/status":
+                roleId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      description: "修改后台商家资料；若提供 roleId，另需 role:manage 权限且不得越权授予。"
+  "/admin/merchants/{adminId}/status":
     put:
       tags: ["Merchant"]
       summary: "切换商家状态"
-      operationId: "putAdminMerchantsMerchantIdStatus"
+      operationId: "putAdminMerchantsAdminIdStatus"
       x-permission: "merchant:manage"
       parameters:
         -
-          name: "merchantId"
+          name: "adminId"
           in: "path"
           required: true
           schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
@@ -1993,6 +1995,7 @@ paths:
       summary: "汇总及趋势"
       operationId: "getAdminDashboard"
       x-permission: "dashboard:read"
+      description: "只有同时具备 dashboard:overview 的后台商家可查看全站数据；其余商家按自身归属统计。"
       parameters:
         - {"name":"from","in":"query","required":false,"schema":{"type":"string","format":"date"}}
         - {"name":"to","in":"query","required":false,"schema":{"type":"string","format":"date"}}
@@ -2867,8 +2870,6 @@ components:
       properties:
         id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         username: {"type":"string","maxLength":50}
-        roleId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
-        accountType: {"type":"integer","enum":[1,2,3]}
         status: {"type":"integer","enum":[-1,0,1]}
         nickname: {"type":"string","maxLength":50,"nullable":true}
         realName: {"type":"string","maxLength":50,"nullable":true}
@@ -2878,7 +2879,7 @@ components:
         gender: {"type":"integer","enum":[0,1,2]}
         createdAt: {"type":"string","format":"date-time"}
         updatedAt: {"type":"string","format":"date-time"}
-      required: ["id","username","accountType","status"]
+      required: ["id","username","status"]
     ProfileInput:
       type: "object"
       properties:
@@ -2912,20 +2913,18 @@ components:
       properties:
         roleCode: {"type":"string","maxLength":50}
         name: {"type":"string","maxLength":50}
-        accountType: {"type":"integer","enum":[1,2,3]}
         status: {"type":"integer","enum":[0,1]}
-      required: ["roleCode","name","accountType"]
+      required: ["roleCode","name"]
     Role:
       type: "object"
       properties:
         roleCode: {"type":"string","maxLength":50}
         name: {"type":"string","maxLength":50}
-        accountType: {"type":"integer","enum":[1,2,3]}
         status: {"type":"integer","enum":[0,1]}
         id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         createdAt: {"type":"string","format":"date-time"}
         updatedAt: {"type":"string","format":"date-time"}
-      required: ["roleCode","name","accountType","id"]
+      required: ["roleCode","name","id"]
     Menu:
       type: "object"
       properties:
@@ -2948,7 +2947,9 @@ components:
         contactPhone: {"type":"string","maxLength":20}
         description: {"type":"string","maxLength":1000}
         credentialUrls: {"type":"array","items":{"type":"string","maxLength":512}}
-      required: ["certificationName","contactName","contactPhone"]
+        adminUsername: {"type":"string","minLength":4,"maxLength":50}
+        adminPassword: {"type":"string","format":"password","minLength":8,"maxLength":64}
+      required: ["certificationName","contactName","contactPhone","adminUsername","adminPassword"]
     Application:
       type: "object"
       properties:
@@ -2958,31 +2959,31 @@ components:
         description: {"type":"string","maxLength":1000}
         credentialUrls: {"type":"array","items":{"type":"string","maxLength":512}}
         id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
-        userId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        applicantUserId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         createdAt: {"type":"string","format":"date-time"}
         status: {"type":"integer","enum":[0,1,2]}
-        reviewerId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001","nullable":true}
+        reviewerAdminId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001","nullable":true}
         reviewedAt: {"type":"string","format":"date-time","nullable":true}
         rejectReason: {"type":"string","maxLength":500,"nullable":true}
-      required: ["certificationName","contactName","contactPhone","id","status"]
+        adminId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        adminUsername: {"type":"string","maxLength":50}
+      required: ["certificationName","contactName","contactPhone","id","status","applicantUserId","adminId","adminUsername"]
     Merchant:
       type: "object"
       properties:
         id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         username: {"type":"string","maxLength":50}
         roleId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
-        accountType: {"type":"integer","enum":[1,2,3]}
         status: {"type":"integer","enum":[-1,0,1]}
         nickname: {"type":"string","maxLength":50,"nullable":true}
         realName: {"type":"string","maxLength":50,"nullable":true}
         avatarUrl: {"type":"string","maxLength":512,"nullable":true}
         email: {"type":"string","format":"email","maxLength":128,"nullable":true}
         phone: {"type":"string","maxLength":20,"nullable":true}
-        gender: {"type":"integer","enum":[0,1,2]}
         createdAt: {"type":"string","format":"date-time"}
         updatedAt: {"type":"string","format":"date-time"}
         certificationName: {"type":"string","maxLength":100,"nullable":true}
-      required: ["id","username","accountType","status"]
+      required: ["id","username","roleId","status"]
     WorkInput:
       type: "object"
       properties:
@@ -3042,14 +3043,14 @@ components:
         id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         createdAt: {"type":"string","format":"date-time"}
         updatedAt: {"type":"string","format":"date-time"}
-        createdBy: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        createdByAdminId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         status: {"type":"integer","enum":[0,1,2,3]}
         publishedAt: {"type":"string","format":"date-time","nullable":true}
       required: ["title","category","id","status"]
     Creator:
       type: "object"
       properties:
-        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001","description":"后台商家账号 sys_admin.id"}
         username: {"type":"string","maxLength":50}
         nickname: {"type":"string","maxLength":50,"nullable":true}
       required: ["id"]
@@ -3065,7 +3066,7 @@ components:
         id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         createdAt: {"type":"string","format":"date-time"}
         updatedAt: {"type":"string","format":"date-time"}
-        createdBy: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        createdByAdminId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         status: {"type":"integer","enum":[0,1,2,3]}
         publishedAt: {"type":"string","format":"date-time","nullable":true}
         media: {"type":"array","items":{"$ref":"#/components/schemas/Media"}}
@@ -3176,6 +3177,7 @@ components:
         chapterCount: {"type":"integer","minimum":0}
         createdAt: {"type":"string","format":"date-time"}
         updatedAt: {"type":"string","format":"date-time"}
+        createdByAdminId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
       required: ["title","difficulty","id","status","chapterCount"]
     CourseDetail:
       type: "object"
@@ -3190,6 +3192,7 @@ components:
         createdAt: {"type":"string","format":"date-time"}
         updatedAt: {"type":"string","format":"date-time"}
         chapters: {"type":"array","items":{"$ref":"#/components/schemas/ChapterSummary"}}
+        createdByAdminId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
       required: ["title","difficulty","id","status","chapterCount","chapters"]
     StudyInput:
       type: "object"
@@ -3255,7 +3258,7 @@ components:
         images: {"type":"array","items":{"type":"string","maxLength":512},"maxItems":10}
         description: {"type":"string"}
         id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
-        merchantId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        merchantAdminId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         stock: {"type":"integer","minimum":0}
         status: {"type":"integer","enum":[0,1]}
         auditStatus: {"type":"integer","enum":[0,1,2]}
@@ -3274,7 +3277,7 @@ components:
         images: {"type":"array","items":{"type":"string","maxLength":512},"maxItems":10}
         description: {"type":"string"}
         id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
-        merchantId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        merchantAdminId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         stock: {"type":"integer","minimum":0}
         status: {"type":"integer","enum":[0,1]}
         auditStatus: {"type":"integer","enum":[0,1,2]}
@@ -3348,10 +3351,10 @@ components:
     QuoteGroup:
       type: "object"
       properties:
-        merchantId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        merchantAdminId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         items: {"type":"array","items":{"$ref":"#/components/schemas/QuoteItem"}}
         totalAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
-      required: ["merchantId","items","totalAmount"]
+      required: ["merchantAdminId","items","totalAmount"]
     Quote:
       type: "object"
       properties:
@@ -3386,7 +3389,7 @@ components:
         id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         orderId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         reviewStatus: {"type":"integer","enum":[0,1,2]}
-        reviewerId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001","nullable":true}
+        reviewerAdminId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001","nullable":true}
         reviewedAt: {"type":"string","format":"date-time","nullable":true}
         rejectReason: {"type":"string","maxLength":500,"nullable":true}
         rejectEvidenceUrls: {"type":"array","items":{"type":"string","maxLength":512},"maxItems":3}
@@ -3399,8 +3402,8 @@ components:
       properties:
         id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         orderNo: {"type":"string","maxLength":40}
-        buyerId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
-        merchantId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        buyerUserId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        merchantAdminId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         status: {"type":"integer","enum":[0,1,2,3,4]}
         displayStatus: {"type":"integer","enum":[0,1,2,3,4,5,6,7,8,9,10,11]}
         totalAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
@@ -3419,8 +3422,8 @@ components:
       properties:
         id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         orderNo: {"type":"string","maxLength":40}
-        buyerId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
-        merchantId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        buyerUserId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        merchantAdminId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
         status: {"type":"integer","enum":[0,1,2,3,4]}
         displayStatus: {"type":"integer","enum":[0,1,2,3,4,5,6,7,8,9,10,11]}
         totalAmount: {"type":"string","pattern":"^[0-9]{1,12}\\.[0-9]{2}$","example":"99.00"}
@@ -3525,6 +3528,28 @@ components:
       type: "object"
       properties: {"fileUrl":{"type":"string","maxLength":512},"visibility":{"type":"string","enum":["public","private"]}}
       required: ["fileUrl","visibility"]
+    AdminAccount:
+      type: "object"
+      properties:
+        id: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        username: {"type":"string","maxLength":50}
+        roleId: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        status: {"type":"integer","enum":[-1,0,1]}
+        nickname: {"type":"string","maxLength":50,"nullable":true}
+        realName: {"type":"string","maxLength":50,"nullable":true}
+        avatarUrl: {"type":"string","maxLength":512,"nullable":true}
+        email: {"type":"string","format":"email","maxLength":128,"nullable":true}
+        phone: {"type":"string","maxLength":20,"nullable":true}
+        createdAt: {"type":"string","format":"date-time"}
+        updatedAt: {"type":"string","format":"date-time"}
+      required: ["id","username","roleId","status"]
+    AdminLoginResult:
+      type: "object"
+      properties:
+        token: {"type":"string"}
+        expiresIn: {"type":"integer","minimum":1}
+        user: {"$ref":"#/components/schemas/AdminAccount"}
+      required: ["token","expiresIn","user"]
   responses:
     E400:
       description: "参数错误"
@@ -4241,6 +4266,25 @@ components:
                   page: {"type":"integer","minimum":1}
                   pageSize: {"type":"integer","minimum":1}
                 required: ["records","total","page","pageSize"]
+            required: ["code","message","data"]
+    AdminLoginResultResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties:
+              code: {"type":"integer","enum":[0]}
+              message: {"type":"string"}
+              data: {"$ref":"#/components/schemas/AdminLoginResult"}
+            required: ["code","message","data"]
+    AdminAccountResult:
+      description: "成功"
+      content:
+        "application/json":
+          schema:
+            type: "object"
+            properties: {"code":{"type":"integer","enum":[0]},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/AdminAccount"}}
             required: ["code","message","data"]
   parameters:
     Page: {"name":"page","in":"query","schema":{"type":"integer","minimum":1,"default":1}}

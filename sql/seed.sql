@@ -1,13 +1,12 @@
 -- 选中已执行 schema.sql 的数据库后执行。角色和菜单初始化，无预设管理员密码。
 SET NAMES utf8mb4;
 START TRANSACTION;
-SET @new_admin_role = NOT EXISTS(SELECT 1 FROM sys_role WHERE role_code = 'ADMIN');
+SET @new_manager_role = NOT EXISTS(SELECT 1 FROM sys_role WHERE role_code = 'MERCHANT_MANAGER');
 SET @new_merchant_role = NOT EXISTS(SELECT 1 FROM sys_role WHERE role_code = 'MERCHANT');
 
-INSERT INTO sys_role (role_code, name, account_type) VALUES
-    ('ADMIN', '系统管理员', 1),
-    ('USER', '普通用户', 2),
-    ('MERCHANT', '商家', 3)
+INSERT INTO sys_role (role_code, name) VALUES
+    ('MERCHANT_MANAGER', '商家运营管理'),
+    ('MERCHANT', '商家经营')
 ON DUPLICATE KEY UPDATE role_code = sys_role.role_code;
 
 INSERT INTO sys_menu (parent_id, menu_code, name, menu_type, route_path, permission_code, sort_order) VALUES
@@ -18,6 +17,11 @@ INSERT INTO sys_menu (parent_id, menu_code, name, menu_type, route_path, permiss
     (NULL, 'courses_root', '课程相关', 1, NULL, NULL, 50),
     (NULL, 'commerce', '商品相关', 1, NULL, NULL, 60)
 ON DUPLICATE KEY UPDATE menu_code = sys_menu.menu_code;
+
+INSERT INTO sys_menu (parent_id, menu_code, name, menu_type, route_path, permission_code, sort_order)
+SELECT p.id, 'dashboard_overview', '全站统计', 3, NULL, 'dashboard:overview', 10
+FROM sys_menu p WHERE p.menu_code = 'dashboard'
+  AND NOT EXISTS (SELECT 1 FROM sys_menu existing WHERE existing.menu_code = 'dashboard_overview');
 
 INSERT INTO sys_menu (parent_id, menu_code, name, menu_type, route_path, permission_code, sort_order)
 SELECT p.id, 'applications', '入驻管理', 2, '/applications', 'application:manage', 10
@@ -111,7 +115,11 @@ FROM sys_menu p WHERE p.menu_code = 'orders'
 
 INSERT INTO sys_role_menu (role_id, menu_id)
 SELECT r.id, m.id FROM sys_role r CROSS JOIN sys_menu m
-WHERE @new_admin_role = 1 AND r.role_code = 'ADMIN'
+WHERE @new_manager_role = 1 AND r.role_code = 'MERCHANT_MANAGER'
+  AND m.menu_code IN ('dashboard', 'dashboard_overview', 'personnel', 'applications', 'roles', 'merchants', 'users',
+    'heritage', 'works', 'inheritors', 'activities_root', 'activities', 'registrations', 'courses_root', 'courses',
+    'chapters', 'commerce', 'categories', 'products', 'product_audit', 'reviews', 'review_delete', 'orders', 'ship',
+    'after_sale_review')
   AND NOT EXISTS (SELECT 1 FROM sys_role_menu rm WHERE rm.role_id = r.id AND rm.menu_id = m.id);
 
 INSERT INTO sys_role_menu (role_id, menu_id)
@@ -122,8 +130,8 @@ WHERE @new_merchant_role = 1 AND r.role_code = 'MERCHANT'
 
 COMMIT;
 
--- 后端权限校验须同时检查菜单权限、账号角色类型及资源归属。
--- 商家首页只能统计自身商品与订单，平台管理者可汇总全站。
+-- 后端校验 sys_admin 账号、角色、菜单权限及资源归属；不存在独立超级管理员身份。
+-- 商家经营统计限定本人商品与订单；具有相应运营权限的商家可汇总全站。
 -- 售后凭证、商家认证材料为私有文件，按订单或申请归属鉴权后访问。
 
--- 初始化结束。可用 SHOW TABLES; 检查应有25张业务表。
+-- 初始化结束。可用 SHOW TABLES; 检查应有26张业务表。

@@ -8,7 +8,7 @@
 - HTTP 400 参数错误（40000）、401 未认证（40100）、403 禁止（40300）、404 不存在（40400）、409 冲突（40900）、429 限流（42900）、500 服务异常（50000），错误 data 为 null。
 - page 从 1 起，pageSize 默认 10、最大 100，组合条件 AND；keyword 模糊匹配，排序并列按 ID 稳定处理。
 - ID、金额分别用十进制整数字符串、两位小数的元字符串；时间 ISO 8601 含偏移。状态遵循 [数据库](../database.md)。
-- 账号 ID、审核人、成交价、统计和状态变更由服务端控制，仅接受声明的业务参数。
+- 前台 userId 来自 sys_user 身份，后台 adminId、merchantAdminId、reviewerAdminId 来自 sys_admin 身份；账号命名空间独立。审核人、成交价、统计和状态变更由服务端控制，仅接受声明的业务参数。
 - SSE 使用 text/event-stream，delta、done、error 的 data 为 JSON；流开始前认证/参数错误用普通错误响应。
 
 分页示例
@@ -29,7 +29,7 @@
 | GET | `/auth/captcha` | 图形验证码 | 公开 |
 | POST | `/auth/register` | 注册 | 公开 |
 | POST | `/auth/login` | 前台验证码登录 | 公开 |
-| POST | `/admin/auth/login` | 后台登录 | 公开 |
+| POST | `/admin/auth/login` | 后台登录（商家账号） | 公开 |
 | POST | `/auth/logout` | 退出 | 登录 |
 
 ### Profile
@@ -71,9 +71,9 @@
 | GET | `/admin/merchant-applications/{applicationId}` | 申请详情 | application:manage |
 | PUT | `/admin/merchant-applications/{applicationId}/review` | 审核入驻 | application:manage |
 | GET | `/admin/merchants` | 商家分页 | merchant:manage |
-| GET | `/admin/merchants/{merchantId}` | 商家详情 | merchant:manage |
-| PUT | `/admin/merchants/{merchantId}` | 修改商家 | merchant:manage |
-| PUT | `/admin/merchants/{merchantId}/status` | 切换商家状态 | merchant:manage |
+| GET | `/admin/merchants/{adminId}` | 商家详情 | merchant:manage |
+| PUT | `/admin/merchants/{adminId}` | 修改商家 | merchant:manage |
+| PUT | `/admin/merchants/{adminId}/status` | 切换商家状态 | merchant:manage |
 
 ### Home
 

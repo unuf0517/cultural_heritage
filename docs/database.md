@@ -1,29 +1,44 @@
 # 数据库设计
 
-依据最新 V2 建表文件，MySQL 8.0.16+，InnoDB，utf8mb4。共 25 张表；字段、默认值及约束以 [schema.sql](../sql/schema.sql) 为准。
+V3，MySQL 8.0.16+、InnoDB、utf8mb4，共 26 张表。字段、默认值、主键、唯一键、索引和 CHECK 以 [schema.sql](../sql/schema.sql) 为准。所有关联使用逻辑外键，由 Service 事务保证。
 
-在空数据库中依次执行 schema.sql、[seed.sql](../sql/seed.sql)。建表遇到同名表会报错，已有数据必须先核对结构并制定迁移方案。基础数据提供 3 类默认角色及 24 个菜单/操作节点，只在角色初建时授予初始权限。管理员账号由安全初始化流程创建。
+空数据库依次执行 schema.sql 和 [seed.sql](../sql/seed.sql)，需要首位后台商家时使用 [init_admin.sql](../sql/init_admin.sql)。已有数据库必须先核对结构并设计迁移，V3 不是旧库迁移脚本。
 
-## 表关系与设计要点
+## 账号与权限
 
-- 统一账号关联单角色；角色、菜单多对多。入驻审核保留历史。
-- 作品有多个媒体，作品与传承人多对多；活动与用户通过报名表关联，课程含多个章节及每用户课程续学记录。
-- 商品归属于分类及商家；收藏与购物车由联合唯一键保护；地址属于用户。
-- 订单按商家拆分，订单明细与地址保存历史快照；售后和评价独立，展示状态推导见 [订单规格](specs/order.md)。
-- AI 会话归属用户，永久删除会话时级联删除消息。
+| 表 | 职责 |
+|---|---|
+| sys_user | 前台普通用户，独立账号、密码、联系方式 |
+| sys_admin | 后台管理员（商家），独立账号、密码、联系方式和 role_id |
+| sys_role | 后台商家角色 |
+| sys_menu | 菜单及操作权限 |
+| sys_role_menu | 后台角色与菜单映射 |
+| merchant_application | 前台申请人、待激活后台账号、审核后台账号的关联及历史 |
+
+种子数据为 MERCHANT（商家经营）和 MERCHANT_MANAGER（商家运营管理）两个可配置角色，均属于同一类后台商家账号。初始运营角色按明确菜单清单授权，dashboard:overview 独立控制全站看板权限；没有独立超级管理员身份。审批与角色分配按相应权限校验，经营权限须同时校验商品、订单归属。角色权限仅在角色初建时授予默认值。
+
+两个账号表的 ID 命名空间独立。前台注册、登录、个人资料与交易身份只查 sys_user；后台登录、审核、内容维护与经营身份只查 sys_admin。管理端 JWT 和前台 JWT 的身份来源、签发与校验上下文必须区分。
+
+## 逻辑关联与业务完整性
+
+- 以下字段的注释列出逻辑引用。删除物理外键后，Service 在关联写入前检查目标存在且状态允许；需要与删除互斥时同一事务锁定父记录并检查影响行数。
+- 凭逻辑引用实现查询、权限、存在性校验和事务清理。账号、商品、课程等按原有软删除规则保留历史；删除角色或菜单前检查使用情况，必要时事务清理 sys_role_menu；删除会话时事务先删除 ai_message 再删除 ai_conversation，禁止迟到写入。
+- merchant_application.applicant_user_id 指向前台账号，admin_id 指向待审批后台账号，reviewer_admin_id 指向审核商家；审批通过激活独立后台账号，前台账号不变。禁止本人审核自己的后台申请。
+- 作品、课程创建人和售后审核人关联 sys_admin；商品与订单的 merchant_admin_id 指向 sys_admin；订单 buyer_user_id 指向 sys_user。
+- study_record 的 (course_id, last_chapter_id) 须同时匹配 course_chapter 的 (course_id, id)，并检查课程是否存在及可见。
+- AI、购物车、地址、收藏、活动报名和学习记录保持前台用户逻辑所有权。订单地址与商品快照保留；展现状态参照 [订单规格](specs/order.md)。
 
 ## 字段与约束
 
-### 账号、角色与入驻（5 表）
+### 前后台账号、角色与入驻（6 表）
 
-#### sys_role — 系统角色
+#### sys_role — 后台商家角色
 
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 角色ID |
 | `role_code` | `VARCHAR(50) NOT NULL` | 角色唯一编码 |
 | `name` | `VARCHAR(50) NOT NULL` | 角色名称 |
-| `account_type` | `TINYINT NOT NULL` | 账号类型 1管理员 2普通用户 3商家 |
 | `status` | `TINYINT NOT NULL DEFAULT 1` | 0禁用 1启用 |
 | `created_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` | 创建时间 |
 | `updated_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` | 更新时间 |
@@ -32,15 +47,13 @@
 
 - `PRIMARY KEY (id)`
 - `UNIQUE KEY uk_role_code (role_code)`
-- `CHECK (account_type IN (1, 2, 3))`
 - `CHECK (status IN (0, 1))`
 
-#### sys_user — 统一账号，含普通用户、商家及管理员
+#### sys_user — 前台普通用户账号
 
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 用户ID |
-| `role_id` | `BIGINT NOT NULL` | 所属角色，账号类型从角色获取 |
 | `username` | `VARCHAR(50) NOT NULL` | 登录用户名 |
 | `password_hash` | `VARCHAR(255) NOT NULL` | 密码哈希，例如BCrypt |
 | `nickname` | `VARCHAR(50) NULL` | 昵称 |
@@ -60,9 +73,36 @@
 - `UNIQUE KEY uk_username (username)`
 - `UNIQUE KEY uk_email (email)`
 - `UNIQUE KEY uk_phone (phone)`
-- `KEY idx_user_role_status (role_id, status, is_deleted, created_at)`
-- `CONSTRAINT fk_user_role FOREIGN KEY (role_id) REFERENCES sys_role(id)`
+- `KEY idx_user_status (status, is_deleted, created_at)`
 - `CHECK (gender IN (0, 1, 2))`
+- `CHECK (status IN (-1, 0, 1))`
+- `CHECK (is_deleted IN (0, 1))`
+
+#### sys_admin — 后台管理员账号（商家）
+
+| 字段 | 类型及约束 | 含义 |
+|---|---|---|
+| `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 后台管理员ID（商家） |
+| `role_id` | `BIGINT NOT NULL` | 后台所属角色；逻辑关联 sys_role.id |
+| `username` | `VARCHAR(50) NOT NULL` | 登录用户名 |
+| `password_hash` | `VARCHAR(255) NOT NULL` | 后台密码摘要，按后台登录方案存储 |
+| `nickname` | `VARCHAR(50) NULL` | 昵称 |
+| `real_name` | `VARCHAR(50) NULL` | 真实姓名 |
+| `avatar_url` | `VARCHAR(512) NULL` | 头像地址 |
+| `email` | `VARCHAR(128) NULL` | 邮箱，统一小写 |
+| `phone` | `VARCHAR(20) NULL` | 手机号，统一格式 |
+| `status` | `TINYINT NOT NULL DEFAULT 0` | -1封禁 0未激活 1正常 |
+| `is_deleted` | `TINYINT NOT NULL DEFAULT 0` | 0正常 1逻辑删除 |
+| `created_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` | 后台账号创建时间 |
+| `updated_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` | 更新时间 |
+
+键、索引及检查约束
+
+- `PRIMARY KEY (id)`
+- `UNIQUE KEY uk_admin_username (username)`
+- `UNIQUE KEY uk_admin_email (email)`
+- `UNIQUE KEY uk_admin_phone (phone)`
+- `KEY idx_admin_role_status (role_id, status, is_deleted, created_at)`
 - `CHECK (status IN (-1, 0, 1))`
 - `CHECK (is_deleted IN (0, 1))`
 
@@ -71,7 +111,7 @@
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 菜单ID |
-| `parent_id` | `BIGINT NULL` | 父菜单ID，顶层为空 |
+| `parent_id` | `BIGINT NULL` | 父菜单ID，顶层为空；逻辑关联 sys_menu.id |
 | `menu_code` | `VARCHAR(64) NOT NULL` | 菜单唯一编码 |
 | `name` | `VARCHAR(50) NOT NULL` | 菜单名称 |
 | `menu_type` | `TINYINT NOT NULL` | 1目录 2页面 3操作权限 |
@@ -86,7 +126,6 @@
 - `UNIQUE KEY uk_menu_code (menu_code)`
 - `UNIQUE KEY uk_menu_permission (permission_code)`
 - `KEY idx_menu_parent_sort (parent_id, sort_order)`
-- `CONSTRAINT fk_menu_parent FOREIGN KEY (parent_id) REFERENCES sys_menu(id)`
 - `CHECK (menu_type IN (1, 2, 3))`
 - `CHECK (status IN (0, 1))`
 - `CHECK (sort_order >= 0)`
@@ -95,28 +134,28 @@
 
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
-| `role_id` | `BIGINT NOT NULL` | 角色ID |
-| `menu_id` | `BIGINT NOT NULL` | 菜单ID |
+| `role_id` | `BIGINT NOT NULL` | 角色ID；逻辑关联 sys_role.id |
+| `menu_id` | `BIGINT NOT NULL` | 菜单ID；逻辑关联 sys_menu.id |
 
 键、索引及检查约束
 
 - `PRIMARY KEY (role_id, menu_id)`
-- `CONSTRAINT fk_role_menu_role FOREIGN KEY (role_id) REFERENCES sys_role(id) ON DELETE CASCADE`
-- `CONSTRAINT fk_role_menu_menu FOREIGN KEY (menu_id) REFERENCES sys_menu(id) ON DELETE CASCADE`
+- `KEY idx_sys_role_menu_menu_id (menu_id)`
 
 #### merchant_application — 商家入驻及审批历史
 
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 申请ID |
-| `user_id` | `BIGINT NOT NULL` | 申请人账号ID |
+| `applicant_user_id` | `BIGINT NOT NULL` | 申请人前台用户ID；逻辑关联 sys_user.id |
+| `admin_id` | `BIGINT NOT NULL` | 申请的独立后台账号ID；逻辑关联 sys_admin.id |
 | `certification_name` | `VARCHAR(100) NOT NULL` | 认证名称或商家名称 |
 | `contact_name` | `VARCHAR(50) NOT NULL` | 联系人真实姓名 |
 | `contact_phone` | `VARCHAR(20) NOT NULL` | 认证联系电话 |
 | `description` | `VARCHAR(1000) NULL` | 入驻申请说明 |
 | `credential_urls` | `JSON NULL` | 认证材料URL数组，可空 |
 | `status` | `TINYINT NOT NULL DEFAULT 0` | 0待审 1通过 2拒绝 |
-| `reviewer_id` | `BIGINT NULL` | 审核管理员ID |
+| `reviewer_admin_id` | `BIGINT NULL` | 具有入驻审核权限的后台商家ID；逻辑关联 sys_admin.id |
 | `reviewed_at` | `DATETIME NULL` | 审核时间 |
 | `reject_reason` | `VARCHAR(500) NULL` | 拒绝原因 |
 | `created_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` | 申请时间 |
@@ -124,14 +163,16 @@
 键、索引及检查约束
 
 - `PRIMARY KEY (id)`
-- `KEY idx_application_user (user_id, created_at)`
+- `KEY idx_application_user (applicant_user_id, created_at)`
 - `KEY idx_application_status (status, created_at)`
 - `KEY idx_application_phone (contact_phone)`
-- `CONSTRAINT fk_application_user FOREIGN KEY (user_id) REFERENCES sys_user(id)`
-- `CONSTRAINT fk_application_reviewer FOREIGN KEY (reviewer_id) REFERENCES sys_user(id)`
+- `KEY idx_merchant_application_reviewer_admin_id (reviewer_admin_id)`
+- `KEY idx_merchant_application_admin_id (admin_id)`
 - `CHECK (status IN (0, 1, 2))`
 - `CHECK (credential_urls IS NULL OR JSON_TYPE(credential_urls) = 'ARRAY')`
 - `CHECK (status <> 2 OR (reject_reason IS NOT NULL AND CHAR_LENGTH(TRIM(reject_reason)) > 0))`
+- `CHECK (status = 0 OR (reviewer_admin_id IS NOT NULL AND reviewed_at IS NOT NULL))`
+- `CHECK (reviewer_admin_id IS NULL OR reviewer_admin_id <> admin_id)`
 
 ### 非遗作品、媒体及传承人（4 表）
 
@@ -147,7 +188,7 @@
 | `content` | `TEXT NULL` | 详细介绍，含历史、艺术特色等 |
 | `cover_url` | `VARCHAR(512) NULL` | 封面地址 |
 | `status` | `TINYINT NOT NULL DEFAULT 0` | 0草稿 1待审 2已发布 3下架 |
-| `created_by` | `BIGINT NOT NULL` | 创建人ID |
+| `created_by_admin_id` | `BIGINT NOT NULL` | 创建人ID；逻辑关联 sys_admin.id |
 | `published_at` | `DATETIME NULL` | 最近发布时间 |
 | `is_deleted` | `TINYINT NOT NULL DEFAULT 0` | 0正常 1逻辑删除 |
 | `created_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` | 创建时间 |
@@ -160,7 +201,7 @@
 - `KEY idx_work_category (category, is_deleted, status)`
 - `KEY idx_work_region (region, is_deleted, status)`
 - `KEY idx_work_created (created_at)`
-- `CONSTRAINT fk_work_creator FOREIGN KEY (created_by) REFERENCES sys_user(id)`
+- `KEY idx_heritage_work_created_by_admin_id (created_by_admin_id)`
 - `CHECK (status IN (0, 1, 2, 3))`
 - `CHECK (is_deleted IN (0, 1))`
 - `CHECK (status <> 2 OR published_at IS NOT NULL)`
@@ -170,7 +211,7 @@
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 媒体ID |
-| `work_id` | `BIGINT NOT NULL` | 作品ID |
+| `work_id` | `BIGINT NOT NULL` | 作品ID；逻辑关联 heritage_work.id |
 | `media_type` | `TINYINT NOT NULL` | 1图片 2视频 3音频 4文档 |
 | `file_url` | `VARCHAR(512) NOT NULL` | 媒体地址 |
 | `sort_order` | `INT NOT NULL DEFAULT 0` | 展示顺序 |
@@ -179,7 +220,6 @@
 
 - `PRIMARY KEY (id)`
 - `KEY idx_media_work_sort (work_id, sort_order, id)`
-- `CONSTRAINT fk_media_work FOREIGN KEY (work_id) REFERENCES heritage_work(id) ON DELETE CASCADE`
 - `CHECK (media_type IN (1, 2, 3, 4))`
 - `CHECK (sort_order >= 0)`
 
@@ -207,15 +247,13 @@
 
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
-| `inheritor_id` | `BIGINT NOT NULL` | 传承人ID |
-| `work_id` | `BIGINT NOT NULL` | 作品ID |
+| `inheritor_id` | `BIGINT NOT NULL` | 传承人ID；逻辑关联 inheritor.id |
+| `work_id` | `BIGINT NOT NULL` | 作品ID；逻辑关联 heritage_work.id |
 
 键、索引及检查约束
 
 - `PRIMARY KEY (inheritor_id, work_id)`
 - `KEY idx_inheritor_work_reverse (work_id, inheritor_id)`
-- `CONSTRAINT fk_iw_inheritor FOREIGN KEY (inheritor_id) REFERENCES inheritor(id) ON DELETE CASCADE`
-- `CONSTRAINT fk_iw_work FOREIGN KEY (work_id) REFERENCES heritage_work(id) ON DELETE CASCADE`
 
 ### 活动与报名（2 表）
 
@@ -250,8 +288,8 @@
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 报名ID |
-| `activity_id` | `BIGINT NOT NULL` | 活动ID |
-| `user_id` | `BIGINT NOT NULL` | 报名用户ID |
+| `activity_id` | `BIGINT NOT NULL` | 活动ID；逻辑关联 activity.id |
+| `user_id` | `BIGINT NOT NULL` | 报名用户ID；逻辑关联 sys_user.id |
 | `contact_name` | `VARCHAR(50) NOT NULL` | 报名时填写的姓名 |
 | `contact_phone` | `VARCHAR(20) NOT NULL` | 报名时填写的电话 |
 | `review_status` | `TINYINT NOT NULL DEFAULT 0` | 0待审 1通过 2拒绝 |
@@ -264,8 +302,7 @@
 - `PRIMARY KEY (id)`
 - `UNIQUE KEY uk_activity_user (activity_id, user_id)`
 - `KEY idx_registration_review (activity_id, review_status, created_at)`
-- `CONSTRAINT fk_registration_activity FOREIGN KEY (activity_id) REFERENCES activity(id)`
-- `CONSTRAINT fk_registration_user FOREIGN KEY (user_id) REFERENCES sys_user(id)`
+- `KEY idx_activity_registration_user_id (user_id)`
 - `CHECK (review_status IN (0, 1, 2))`
 - `CHECK (checked_in_at IS NULL OR review_status = 1)`
 
@@ -281,7 +318,7 @@
 | `cover_url` | `VARCHAR(512) NULL` | 课程封面 |
 | `introduction` | `TEXT NULL` | 课程简介 |
 | `status` | `TINYINT NOT NULL DEFAULT 0` | 0未发布 1已发布 |
-| `created_by` | `BIGINT NOT NULL` | 课程创建人ID |
+| `created_by_admin_id` | `BIGINT NOT NULL` | 课程创建人ID；逻辑关联 sys_admin.id |
 | `is_deleted` | `TINYINT NOT NULL DEFAULT 0` | 0正常 1逻辑删除 |
 | `created_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` | 创建时间 |
 | `updated_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` | 更新时间 |
@@ -290,7 +327,7 @@
 
 - `PRIMARY KEY (id)`
 - `KEY idx_course_list (is_deleted, status, difficulty, created_at)`
-- `CONSTRAINT fk_course_creator FOREIGN KEY (created_by) REFERENCES sys_user(id)`
+- `KEY idx_course_created_by_admin_id (created_by_admin_id)`
 - `CHECK (difficulty IN (1, 2, 3))`
 - `CHECK (status IN (0, 1))`
 - `CHECK (is_deleted IN (0, 1))`
@@ -300,7 +337,7 @@
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 章节ID |
-| `course_id` | `BIGINT NOT NULL` | 所属课程ID |
+| `course_id` | `BIGINT NOT NULL` | 所属课程ID；逻辑关联 course.id |
 | `title` | `VARCHAR(200) NOT NULL` | 章节标题 |
 | `sort_order` | `INT NOT NULL DEFAULT 0` | 章节顺序 |
 | `content` | `MEDIUMTEXT NULL` | 图文内容 |
@@ -314,7 +351,6 @@
 - `PRIMARY KEY (id)`
 - `UNIQUE KEY uk_chapter_course_id (course_id, id)`
 - `KEY idx_chapter_course_sort (course_id, is_deleted, sort_order, id)`
-- `CONSTRAINT fk_chapter_course FOREIGN KEY (course_id) REFERENCES course(id)`
 - `CHECK (sort_order >= 0)`
 - `CHECK (is_deleted IN (0, 1))`
 
@@ -323,9 +359,9 @@
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 学习记录ID |
-| `user_id` | `BIGINT NOT NULL` | 用户ID |
-| `course_id` | `BIGINT NOT NULL` | 课程ID |
-| `last_chapter_id` | `BIGINT NOT NULL` | 最后学习的章节 |
+| `user_id` | `BIGINT NOT NULL` | 用户ID；逻辑关联 sys_user.id |
+| `course_id` | `BIGINT NOT NULL` | 课程ID；逻辑关联 course_chapter.course_id |
+| `last_chapter_id` | `BIGINT NOT NULL` | 最后学习的章节；逻辑关联 course_chapter.id |
 | `position_seconds` | `INT NOT NULL DEFAULT 0` | 视频续播位置，单位秒 |
 | `progress` | `TINYINT NOT NULL DEFAULT 0` | 课程学习进度百分比 |
 | `updated_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` | 最后学习时间 |
@@ -335,8 +371,7 @@
 - `PRIMARY KEY (id)`
 - `UNIQUE KEY uk_study_user_course (user_id, course_id)`
 - `KEY idx_study_history (user_id, updated_at)`
-- `CONSTRAINT fk_study_user FOREIGN KEY (user_id) REFERENCES sys_user(id)`
-- `CONSTRAINT fk_study_chapter FOREIGN KEY (course_id, last_chapter_id) REFERENCES course_chapter(course_id, id)`
+- `KEY idx_study_record_course_id_last_chapter_id (course_id, last_chapter_id)`
 - `CHECK (progress BETWEEN 0 AND 100)`
 - `CHECK (position_seconds >= 0)`
 
@@ -365,8 +400,8 @@
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 商品ID |
-| `category_id` | `BIGINT NOT NULL` | 商品分类ID |
-| `merchant_id` | `BIGINT NOT NULL` | 所有者账号ID，自营商品用管理员账号 |
+| `category_id` | `BIGINT NOT NULL` | 商品分类ID；逻辑关联 product_category.id |
+| `merchant_admin_id` | `BIGINT NOT NULL` | 商品所属后台商家账号ID；逻辑关联 sys_admin.id |
 | `title` | `VARCHAR(200) NOT NULL` | 商品标题 |
 | `subtitle` | `VARCHAR(255) NULL` | 副标题 |
 | `price` | `DECIMAL(12,2) NOT NULL` | 单价，人民币元 |
@@ -385,10 +420,8 @@
 
 - `PRIMARY KEY (id)`
 - `KEY idx_product_category (category_id, is_deleted, status, audit_status, price)`
-- `KEY idx_product_merchant (merchant_id, is_deleted, status, created_at)`
+- `KEY idx_product_merchant (merchant_admin_id, is_deleted, status, created_at)`
 - `KEY idx_product_stock (is_deleted, stock)`
-- `CONSTRAINT fk_product_category FOREIGN KEY (category_id) REFERENCES product_category(id)`
-- `CONSTRAINT fk_product_merchant FOREIGN KEY (merchant_id) REFERENCES sys_user(id)`
 - `CHECK (price > 0)`
 - `CHECK (stock >= 0)`
 - `CHECK (status IN (0, 1))`
@@ -402,16 +435,15 @@
 
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
-| `user_id` | `BIGINT NOT NULL` | 用户ID |
-| `product_id` | `BIGINT NOT NULL` | 收藏商品ID |
+| `user_id` | `BIGINT NOT NULL` | 用户ID；逻辑关联 sys_user.id |
+| `product_id` | `BIGINT NOT NULL` | 收藏商品ID；逻辑关联 product.id |
 | `created_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` | 收藏时间 |
 
 键、索引及检查约束
 
 - `PRIMARY KEY (user_id, product_id)`
 - `KEY idx_favorite_time (user_id, created_at, product_id)`
-- `CONSTRAINT fk_favorite_user FOREIGN KEY (user_id) REFERENCES sys_user(id)`
-- `CONSTRAINT fk_favorite_product FOREIGN KEY (product_id) REFERENCES product(id)`
+- `KEY idx_product_favorite_product_id (product_id)`
 
 ### 购物车和地址（2 表）
 
@@ -420,8 +452,8 @@
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 购物车条目ID |
-| `user_id` | `BIGINT NOT NULL` | 用户ID |
-| `product_id` | `BIGINT NOT NULL` | 商品ID |
+| `user_id` | `BIGINT NOT NULL` | 用户ID；逻辑关联 sys_user.id |
+| `product_id` | `BIGINT NOT NULL` | 商品ID；逻辑关联 product.id |
 | `quantity` | `INT NOT NULL DEFAULT 1` | 购买数量 |
 | `created_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` | 加入时间 |
 | `updated_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` | 更新时间 |
@@ -431,8 +463,7 @@
 - `PRIMARY KEY (id)`
 - `UNIQUE KEY uk_cart_user_product (user_id, product_id)`
 - `KEY idx_cart_user_time (user_id, updated_at, id)`
-- `CONSTRAINT fk_cart_user FOREIGN KEY (user_id) REFERENCES sys_user(id)`
-- `CONSTRAINT fk_cart_product FOREIGN KEY (product_id) REFERENCES product(id)`
+- `KEY idx_cart_item_product_id (product_id)`
 - `CHECK (quantity > 0)`
 
 #### user_address — 用户常用收货地址
@@ -440,7 +471,7 @@
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 地址ID |
-| `user_id` | `BIGINT NOT NULL` | 用户ID |
+| `user_id` | `BIGINT NOT NULL` | 用户ID；逻辑关联 sys_user.id |
 | `recipient` | `VARCHAR(50) NOT NULL` | 收货人 |
 | `phone` | `VARCHAR(20) NOT NULL` | 收货联系电话 |
 | `province` | `VARCHAR(50) NOT NULL` | 省份 |
@@ -453,7 +484,6 @@
 
 - `PRIMARY KEY (id)`
 - `KEY idx_address_user_default (user_id, is_default)`
-- `CONSTRAINT fk_address_user FOREIGN KEY (user_id) REFERENCES sys_user(id)`
 - `CHECK (is_default IN (0, 1))`
 
 ### 订单、售后和评价（4 表）
@@ -464,8 +494,8 @@
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 订单ID |
 | `order_no` | `VARCHAR(40) NOT NULL` | 唯一业务订单号 |
-| `buyer_id` | `BIGINT NOT NULL` | 下单用户ID |
-| `merchant_id` | `BIGINT NOT NULL` | 订单所属商家ID |
+| `buyer_user_id` | `BIGINT NOT NULL` | 下单用户ID；逻辑关联 sys_user.id |
+| `merchant_admin_id` | `BIGINT NOT NULL` | 订单所属商家ID；逻辑关联 sys_admin.id |
 | `status` | `TINYINT NOT NULL DEFAULT 0` | 0待支付 1已支付 2已发货 3已完成 4已关闭 |
 | `total_amount` | `DECIMAL(14,2) NOT NULL` | 订单商品总额 |
 | `paid_amount` | `DECIMAL(14,2) NOT NULL DEFAULT 0` | 原始实际支付金额 |
@@ -488,14 +518,12 @@
 
 - `PRIMARY KEY (id)`
 - `UNIQUE KEY uk_order_no (order_no)`
-- `KEY idx_order_buyer (buyer_id, status, created_at, id)`
-- `KEY idx_order_merchant (merchant_id, status, created_at, id)`
+- `KEY idx_order_buyer (buyer_user_id, status, created_at, id)`
+- `KEY idx_order_merchant (merchant_admin_id, status, created_at, id)`
 - `KEY idx_order_status (status, created_at, id)`
 - `KEY idx_order_created (created_at)`
 - `KEY idx_order_paid (paid_at)`
 - `KEY idx_order_refunded (refunded_at)`
-- `CONSTRAINT fk_order_buyer FOREIGN KEY (buyer_id) REFERENCES sys_user(id)`
-- `CONSTRAINT fk_order_merchant FOREIGN KEY (merchant_id) REFERENCES sys_user(id)`
 - `CHECK (status IN (0, 1, 2, 3, 4))`
 - `CHECK (total_amount > 0)`
 - `CHECK (paid_amount >= 0 AND paid_amount <= total_amount)`
@@ -512,8 +540,8 @@
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 订单明细ID |
-| `order_id` | `BIGINT NOT NULL` | 订单ID |
-| `product_id` | `BIGINT NOT NULL` | 商品ID |
+| `order_id` | `BIGINT NOT NULL` | 订单ID；逻辑关联 shop_order.id |
+| `product_id` | `BIGINT NOT NULL` | 商品ID；逻辑关联 product.id |
 | `product_title` | `VARCHAR(200) NOT NULL` | 成交时商品名称快照 |
 | `product_cover` | `VARCHAR(512) NULL` | 成交时商品封面快照 |
 | `unit_price` | `DECIMAL(12,2) NOT NULL` | 成交时商品单价 |
@@ -524,8 +552,6 @@
 - `PRIMARY KEY (id)`
 - `UNIQUE KEY uk_order_product (order_id, product_id)`
 - `KEY idx_order_item_product (product_id, order_id)`
-- `CONSTRAINT fk_item_order FOREIGN KEY (order_id) REFERENCES shop_order(id)`
-- `CONSTRAINT fk_item_product FOREIGN KEY (product_id) REFERENCES product(id)`
 - `CHECK (unit_price > 0)`
 - `CHECK (quantity > 0)`
 
@@ -534,12 +560,12 @@
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 售后申请ID |
-| `order_id` | `BIGINT NOT NULL` | 订单ID，申请人从订单获取 |
+| `order_id` | `BIGINT NOT NULL` | 订单ID，申请人从订单获取；逻辑关联 shop_order.id |
 | `service_type` | `TINYINT NOT NULL` | 1退款 2换货 |
 | `reason` | `VARCHAR(1000) NOT NULL` | 申请说明 |
 | `evidence_urls` | `JSON NOT NULL` | 买家凭证URL数组，1-3张 |
 | `review_status` | `TINYINT NOT NULL DEFAULT 0` | 0待审 1通过 2拒绝 |
-| `reviewer_id` | `BIGINT NULL` | 审核人ID |
+| `reviewer_admin_id` | `BIGINT NULL` | 审核人ID；逻辑关联 sys_admin.id |
 | `reviewed_at` | `DATETIME NULL` | 审核时间 |
 | `reject_reason` | `VARCHAR(500) NULL` | 拒绝原因 |
 | `reject_evidence_urls` | `JSON NULL` | 拒绝凭证URL数组，最多3张 |
@@ -552,8 +578,7 @@
 - `PRIMARY KEY (id)`
 - `KEY idx_after_sale_order (order_id, created_at, id)`
 - `KEY idx_after_sale_review (review_status, created_at)`
-- `CONSTRAINT fk_after_sale_order FOREIGN KEY (order_id) REFERENCES shop_order(id)`
-- `CONSTRAINT fk_after_sale_reviewer FOREIGN KEY (reviewer_id) REFERENCES sys_user(id)`
+- `KEY idx_after_sale_reviewer_admin_id (reviewer_admin_id)`
 - `CHECK (service_type IN (1, 2))`
 - `CHECK (review_status IN (0, 1, 2))`
 - `CHECK (CHAR_LENGTH(TRIM(reason)) > 0)`
@@ -568,7 +593,7 @@
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 评价ID |
-| `order_item_id` | `BIGINT NOT NULL` | 订单明细ID，订单、商品、作者均由明细关系取得 |
+| `order_item_id` | `BIGINT NOT NULL` | 订单明细ID，订单、商品、作者均由明细关系取得；逻辑关联 order_item.id |
 | `rating` | `TINYINT NOT NULL` | 评分1-5星 |
 | `content` | `TEXT NOT NULL` | 富文本评价 |
 | `is_deleted` | `TINYINT NOT NULL DEFAULT 0` | 0公开 1逻辑删除 |
@@ -581,7 +606,6 @@
 - `KEY idx_review_rating (rating, is_deleted, created_at)`
 - `CHECK (rating BETWEEN 1 AND 5)`
 - `CHECK (is_deleted IN (0, 1))`
-- `CONSTRAINT fk_review_item FOREIGN KEY (order_item_id) REFERENCES order_item(id)`
 
 ### AI 会话与消息（2 表）
 
@@ -590,7 +614,7 @@
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 会话ID |
-| `user_id` | `BIGINT NOT NULL` | 会话所属用户 |
+| `user_id` | `BIGINT NOT NULL` | 会话所属用户；逻辑关联 sys_user.id |
 | `title` | `VARCHAR(100) NOT NULL DEFAULT '新对话'` | 会话标题 |
 | `created_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` | 创建时间 |
 | `updated_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` | 最近会话更新时间 |
@@ -599,14 +623,13 @@
 
 - `PRIMARY KEY (id)`
 - `KEY idx_conversation_user_time (user_id, updated_at, id)`
-- `CONSTRAINT fk_conversation_user FOREIGN KEY (user_id) REFERENCES sys_user(id)`
 
 #### ai_message — AI对话消息
 
 | 字段 | 类型及约束 | 含义 |
 |---|---|---|
 | `id` | `BIGINT NOT NULL AUTO_INCREMENT` | 消息ID |
-| `conversation_id` | `BIGINT NOT NULL` | 会话ID |
+| `conversation_id` | `BIGINT NOT NULL` | 会话ID；逻辑关联 ai_conversation.id |
 | `role` | `VARCHAR(16) NOT NULL` | user 用户 / assistant 智能助手 |
 | `content` | `MEDIUMTEXT NOT NULL` | 对话消息正文 |
 | `created_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` | 发送时间 |
@@ -615,5 +638,4 @@
 
 - `PRIMARY KEY (id)`
 - `KEY idx_message_conversation (conversation_id, id)`
-- `CONSTRAINT fk_message_conversation FOREIGN KEY (conversation_id) REFERENCES ai_conversation(id) ON DELETE CASCADE`
 - `CHECK (role IN ('user', 'assistant'))`
