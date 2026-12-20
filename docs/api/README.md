@@ -1,6 +1,6 @@
 # 非遗文化管理平台接口文档
 
-**设计稿 v1.2.0** · 14 个模块 · 98 个路径 · 138 个接口 · [OpenAPI 契约](openapi.yaml) · [开发进度](../progress.md)
+**设计稿 v1.3.0** · 14 个模块 · 115 个路径 · 159 个接口 · [OpenAPI 契约](openapi.yaml) · [开发进度](../progress.md)
 
 点击模块查看完整参数表，或按路径在本页搜索。各接口依次列出基本信息、请求参数、返回参数。业务接口待实现和联调。
 
@@ -10,18 +10,18 @@
 
 | 模块 | 接口数 | 常用接口 |
 | --- | ---: | --- |
-| [注册、登录与个人中心](auth.md) | 10 | [用户端验证码登录](auth.md#用户端验证码登录) · [商家与管理员登录](auth.md#商家与管理员登录) |
-| [菜单、角色与账号管理](access.md) | 10 | [当前权限菜单](access.md#当前权限菜单) · [更新角色菜单](access.md#更新角色菜单) |
+| [注册、登录与个人中心](auth.md) | 14 | [用户端验证码登录](auth.md#用户端验证码登录) · [管理员登录](auth.md#管理员登录) |
+| [菜单、角色与账号管理](access.md) | 11 | [当前权限菜单](access.md#当前权限菜单) · [更新角色菜单](access.md#更新角色菜单) |
 | [商家入驻与商家管理](merchants.md) | 9 | [提交入驻申请](merchants.md#提交入驻申请) · [审批商家入驻](merchants.md#审批商家入驻) |
 | [首页、非遗作品与媒体](heritage.md) | 12 | [公开作品分页](heritage.md#公开作品分页) · [新增作品](heritage.md#新增作品) |
 | [传承人与作品关联](inheritors.md) | 8 | [公开传承人分页](inheritors.md#公开传承人分页) · [设置关联作品](inheritors.md#设置关联作品) |
 | [活动、报名与签到](activities.md) | 13 | [提交活动报名](activities.md#提交活动报名) · [活动签到](activities.md#活动签到) |
 | [课程、章节与学习记录](courses.md) | 17 | [公开章节目录](courses.md#公开章节目录) · [保存学习记录](courses.md#保存学习记录) |
-| [商品、分类与收藏](products.md) | 20 | [新增商品](products.md#新增商品) · [审核商品](products.md#审核商品) |
+| [商品、分类与收藏](products.md) | 27 | [商家新增商品](products.md#商家新增商品) · [审核商品](products.md#审核商品) |
 | [收货地址与购物车](shopping.md) | 11 | [新增地址](shopping.md#新增地址) · [加入购物车](shopping.md#加入购物车) |
-| [结算、订单与售后](orders.md) | 15 | [结算预览](orders.md#结算预览) · [创建订单并按商家拆单](orders.md#创建订单并按商家拆单) · [发货](orders.md#发货) |
-| [商品评价](reviews.md) | 5 | [提交评价](reviews.md#提交评价) · [软删除评价](reviews.md#软删除评价) |
-| [数据看板](dashboard.md) | 1 | [经营汇总及每日趋势](dashboard.md#经营汇总及每日趋势) |
+| [结算、订单与售后](orders.md) | 21 | [结算预览](orders.md#结算预览) · [创建订单并按商家拆单](orders.md#创建订单并按商家拆单) · [发货](orders.md#发货) |
+| [商品评价](reviews.md) | 7 | [提交评价](reviews.md#提交评价) · [软删除评价](reviews.md#软删除评价) |
+| [数据看板](dashboard.md) | 2 | [经营汇总及每日趋势](dashboard.md#经营汇总及每日趋势) |
 | [AI 会话与流式问答](ai.md) | 5 | [新建会话](ai.md#新建会话) · [发送消息并接收流式回答](ai.md#发送消息并接收流式回答) |
 | [文件上传与私有文件访问](files.md) | 2 | [上传文件](files.md#上传文件) · [私有文件访问](files.md#私有文件访问) |
 
@@ -29,15 +29,17 @@
 
 - 开发地址为 `http://localhost:9000/api/v1`。下文的 Path 已包含 `/api/v1`。公开接口无需令牌，其他接口在请求头携带 `Authorization: Bearer <JWT>`。
 - `sys_user.role_id` 指向 `sys_role.id`。返回的 `roleId` 是角色主键，`accountType` 取自该角色的 `account_type`。多个商家可共用同一角色，每家商家的经营数据仍按各自的账号 ID 隔离。
-- 后台同时检查令牌所属端、账号和角色状态、操作权限与资源归属。权限码见各接口的访问权限和 OpenAPI 的 `x-permission`，允许的身份见 `x-access`。当前操作人、审核人、交易价格和统计值由服务端确定。
+- 服务端校验令牌所属端、账号和当前角色状态、操作权限和资源归属。OpenAPI 使用 `x-session` 指明令牌所属端，`x-access` 指明角色，`x-permission` 指明操作权限。令牌中的身份信息用于识别会话，权限以服务端当前角色及授权为准。
 
 | 身份 | accountType | 登录方式 | 数据范围 |
 | --- | ---: | --- | --- |
 | 普通用户 | 2 | [用户端邮箱验证码](auth.md#用户端验证码登录) | 公开内容，本人的资料、申请、学习、报名、购物、订单和会话 |
-| 商家 | 3 | [后台账号登录](auth.md#商家与管理员登录) | 授权菜单及自家商品、订单、售后和经营数据 |
-| 管理员 | 1 | [后台账号登录](auth.md#商家与管理员登录) | 按权限管理账号、入驻审批、平台内容和经营业务 |
+| 商家 | 3 | [用户端邮箱验证码](auth.md#用户端验证码登录) | 继承普通用户的用户端能力，按权限管理自家商品、订单、售后和经营数据 |
+| 管理员 | 1 | [后台账号登录](auth.md#管理员登录) | 按权限管理账号、入驻审批、平台内容和经营业务 |
 
-普通用户[申请入驻](merchants.md#提交入驻申请)后，由管理员[审批](merchants.md#审批商家入驻)。通过时保留原账号 ID、变更角色并使旧授权失效。商家重新登录后台获取权限。用户端令牌只用于用户端和允许共用的接口。
+普通用户[申请入驻](merchants.md#提交入驻申请)后，由管理员[审批](merchants.md#审批商家入驻)。通过时保留账号 ID 和有效用户端会话。个人中心刷新[本人资料](auth.md#本人资料)，收到 `accountType=3` 后显示「商家工作台」。工作台继续携带用户端令牌，后端每次请求校验最新角色和经营数据归属。
+
+受保护的 `/app` 接口接受用户端令牌，当前账号类型须为 2 或 3，并满足接口的身份和归属要求。`/merchant` 接口接受用户端令牌，当前账号类型须为 3。`/admin` 受保护接口接受管理端令牌，当前账号类型须为 1。退出登录和文件等公共保护接口接受两个端的令牌，并按当前身份校验资源归属。无有效会话返回 401，已登录但端、角色或权限不符返回 403。
 
 ## 请求参数约定
 
@@ -120,21 +122,26 @@
 | Method | Path | 接口详情 | 访问范围 |
 | --- | --- | --- | --- |
 | POST | `/api/v1/auth/codes` | [发送邮箱验证码](auth.md#发送邮箱验证码) | 公开 |
-| GET | `/api/v1/auth/captcha` | [图形验证码](auth.md#图形验证码) | 公开 |
+| GET | `/api/v1/auth/captcha` | [管理员图形验证码](auth.md#管理员图形验证码) | 公开 |
 | POST | `/api/v1/auth/register` | [注册](auth.md#注册) | 公开 |
 | POST | `/api/v1/auth/login` | [用户端验证码登录](auth.md#用户端验证码登录) | 公开 |
-| POST | `/api/v1/admin/auth/login` | [商家与管理员登录](auth.md#商家与管理员登录) | 公开 |
+| POST | `/api/v1/admin/auth/login` | [管理员登录](auth.md#管理员登录) | 公开 |
 | POST | `/api/v1/auth/logout` | [退出登录](auth.md#退出登录) | 三端登录账号 |
-| GET | `/api/v1/app/profile` | [本人资料](auth.md#本人资料) | 三端登录账号 |
-| PUT | `/api/v1/app/profile` | [修改资料](auth.md#修改资料) | 三端登录账号 |
-| PUT | `/api/v1/app/profile/avatar` | [修改头像](auth.md#修改头像) | 三端登录账号 |
-| PUT | `/api/v1/app/profile/password` | [修改密码](auth.md#修改密码) | 三端登录账号 |
+| GET | `/api/v1/app/profile` | [本人资料](auth.md#本人资料) | 普通用户、商家 |
+| GET | `/api/v1/admin/profile` | [管理员本人资料](auth.md#管理员本人资料) | 管理员 |
+| PUT | `/api/v1/app/profile` | [修改资料](auth.md#修改资料) | 普通用户、商家 |
+| PUT | `/api/v1/admin/profile` | [管理员修改资料](auth.md#管理员修改资料) | 管理员 |
+| PUT | `/api/v1/app/profile/avatar` | [修改头像](auth.md#修改头像) | 普通用户、商家 |
+| PUT | `/api/v1/admin/profile/avatar` | [管理员修改头像](auth.md#管理员修改头像) | 管理员 |
+| PUT | `/api/v1/app/profile/password` | [修改密码](auth.md#修改密码) | 普通用户、商家 |
+| PUT | `/api/v1/admin/profile/password` | [管理员修改密码](auth.md#管理员修改密码) | 管理员 |
 
 ### 菜单、角色与账号管理
 
 | Method | Path | 接口详情 | 访问范围 |
 | --- | --- | --- | --- |
-| GET | `/api/v1/admin/menus/me` | [当前权限菜单](access.md#当前权限菜单) | 商家、管理员 |
+| GET | `/api/v1/admin/menus/me` | [当前权限菜单](access.md#当前权限菜单) | 管理员 |
+| GET | `/api/v1/merchant/menus/me` | [商家当前权限菜单](access.md#商家当前权限菜单) | 商家 |
 | GET | `/api/v1/admin/menus` | [完整菜单树](access.md#完整菜单树) | 管理员 |
 | GET | `/api/v1/admin/roles` | [角色分页](access.md#角色分页) | 管理员 |
 | POST | `/api/v1/admin/roles` | [添加角色](access.md#添加角色) | 管理员 |
@@ -245,14 +252,21 @@
 | PUT | `/api/v1/admin/product-categories/{categoryId}` | [修改商品分类](products.md#修改商品分类) | 管理员 |
 | DELETE | `/api/v1/admin/product-categories/{categoryId}` | [删除商品分类](products.md#删除商品分类) | 管理员 |
 | PUT | `/api/v1/admin/product-categories/{categoryId}/status` | [切换分类状态](products.md#切换分类状态) | 管理员 |
-| GET | `/api/v1/admin/products` | [商品分页](products.md#商品分页) | 商家、管理员 |
-| POST | `/api/v1/admin/products` | [新增商品](products.md#新增商品) | 商家、管理员 |
-| GET | `/api/v1/admin/products/{productId}` | [商品详情](products.md#商品详情) | 商家、管理员 |
-| PUT | `/api/v1/admin/products/{productId}` | [修改商品](products.md#修改商品) | 商家、管理员 |
-| DELETE | `/api/v1/admin/products/{productId}` | [删除商品](products.md#删除商品) | 商家、管理员 |
-| PUT | `/api/v1/admin/products/{productId}/status` | [商品上下架](products.md#商品上下架) | 商家、管理员 |
+| GET | `/api/v1/admin/products` | [商品分页](products.md#商品分页) | 管理员 |
+| GET | `/api/v1/merchant/products` | [商家商品分页](products.md#商家商品分页) | 商家 |
+| POST | `/api/v1/admin/products` | [新增商品](products.md#新增商品) | 管理员 |
+| POST | `/api/v1/merchant/products` | [商家新增商品](products.md#商家新增商品) | 商家 |
+| GET | `/api/v1/admin/products/{productId}` | [商品详情](products.md#商品详情) | 管理员 |
+| GET | `/api/v1/merchant/products/{productId}` | [商家商品详情](products.md#商家商品详情) | 商家 |
+| PUT | `/api/v1/admin/products/{productId}` | [修改商品](products.md#修改商品) | 管理员 |
+| PUT | `/api/v1/merchant/products/{productId}` | [商家修改商品](products.md#商家修改商品) | 商家 |
+| DELETE | `/api/v1/admin/products/{productId}` | [删除商品](products.md#删除商品) | 管理员 |
+| DELETE | `/api/v1/merchant/products/{productId}` | [商家删除商品](products.md#商家删除商品) | 商家 |
+| PUT | `/api/v1/admin/products/{productId}/status` | [商品上下架](products.md#商品上下架) | 管理员 |
+| PUT | `/api/v1/merchant/products/{productId}/status` | [商家商品上下架](products.md#商家商品上下架) | 商家 |
 | PUT | `/api/v1/admin/products/{productId}/audit` | [审核商品](products.md#审核商品) | 管理员 |
-| POST | `/api/v1/admin/products/{productId}/stock-adjustments` | [库存调整](products.md#库存调整) | 商家、管理员 |
+| POST | `/api/v1/admin/products/{productId}/stock-adjustments` | [库存调整](products.md#库存调整) | 管理员 |
+| POST | `/api/v1/merchant/products/{productId}/stock-adjustments` | [商家库存调整](products.md#商家库存调整) | 商家 |
 
 ### 收货地址与购物车
 
@@ -283,12 +297,18 @@
 | POST | `/api/v1/app/orders/{orderId}/confirm` | [确认收货](orders.md#确认收货) | 登录用户（本人） |
 | POST | `/api/v1/app/orders/{orderId}/after-sales` | [整单售后申请](orders.md#整单售后申请) | 登录用户（本人） |
 | GET | `/api/v1/app/orders/{orderId}/after-sales` | [本人售后历史](orders.md#本人售后历史) | 登录用户（本人） |
-| GET | `/api/v1/admin/orders` | [后台订单分页](orders.md#后台订单分页) | 商家、管理员 |
-| GET | `/api/v1/admin/orders/{orderId}` | [后台订单详情](orders.md#后台订单详情) | 商家、管理员 |
-| POST | `/api/v1/admin/orders/{orderId}/ship` | [发货](orders.md#发货) | 商家、管理员 |
-| GET | `/api/v1/admin/orders/{orderId}/after-sales` | [后台售后历史](orders.md#后台售后历史) | 商家、管理员 |
-| PUT | `/api/v1/admin/after-sales/{afterSaleId}/review` | [售后审核](orders.md#售后审核) | 商家、管理员 |
-| POST | `/api/v1/admin/after-sales/{afterSaleId}/resolve` | [售后办结](orders.md#售后办结) | 商家、管理员 |
+| GET | `/api/v1/admin/orders` | [后台订单分页](orders.md#后台订单分页) | 管理员 |
+| GET | `/api/v1/merchant/orders` | [商家订单分页](orders.md#商家订单分页) | 商家 |
+| GET | `/api/v1/admin/orders/{orderId}` | [后台订单详情](orders.md#后台订单详情) | 管理员 |
+| GET | `/api/v1/merchant/orders/{orderId}` | [商家订单详情](orders.md#商家订单详情) | 商家 |
+| POST | `/api/v1/admin/orders/{orderId}/ship` | [发货](orders.md#发货) | 管理员 |
+| POST | `/api/v1/merchant/orders/{orderId}/ship` | [商家发货](orders.md#商家发货) | 商家 |
+| GET | `/api/v1/admin/orders/{orderId}/after-sales` | [后台售后历史](orders.md#后台售后历史) | 管理员 |
+| GET | `/api/v1/merchant/orders/{orderId}/after-sales` | [商家售后历史](orders.md#商家售后历史) | 商家 |
+| PUT | `/api/v1/admin/after-sales/{afterSaleId}/review` | [售后审核](orders.md#售后审核) | 管理员 |
+| PUT | `/api/v1/merchant/after-sales/{afterSaleId}/review` | [商家售后审核](orders.md#商家售后审核) | 商家 |
+| POST | `/api/v1/admin/after-sales/{afterSaleId}/resolve` | [售后办结](orders.md#售后办结) | 管理员 |
+| POST | `/api/v1/merchant/after-sales/{afterSaleId}/resolve` | [商家售后办结](orders.md#商家售后办结) | 商家 |
 
 ### 商品评价
 
@@ -296,15 +316,18 @@
 | --- | --- | --- | --- |
 | GET | `/api/v1/app/products/{productId}/reviews` | [公开商品评价](reviews.md#公开商品评价) | 公开 |
 | POST | `/api/v1/app/order-items/{orderItemId}/reviews` | [提交评价](reviews.md#提交评价) | 登录用户（本人） |
-| GET | `/api/v1/admin/reviews` | [评价分页](reviews.md#评价分页) | 商家、管理员 |
-| GET | `/api/v1/admin/reviews/{reviewId}` | [评价详情](reviews.md#评价详情) | 商家、管理员 |
+| GET | `/api/v1/admin/reviews` | [评价分页](reviews.md#评价分页) | 管理员 |
+| GET | `/api/v1/merchant/reviews` | [商家评价分页](reviews.md#商家评价分页) | 商家 |
+| GET | `/api/v1/admin/reviews/{reviewId}` | [评价详情](reviews.md#评价详情) | 管理员 |
+| GET | `/api/v1/merchant/reviews/{reviewId}` | [商家评价详情](reviews.md#商家评价详情) | 商家 |
 | DELETE | `/api/v1/admin/reviews/{reviewId}` | [软删除评价](reviews.md#软删除评价) | 管理员 |
 
 ### 数据看板
 
 | Method | Path | 接口详情 | 访问范围 |
 | --- | --- | --- | --- |
-| GET | `/api/v1/admin/dashboard` | [经营汇总及每日趋势](dashboard.md#经营汇总及每日趋势) | 商家、管理员 |
+| GET | `/api/v1/admin/dashboard` | [经营汇总及每日趋势](dashboard.md#经营汇总及每日趋势) | 管理员 |
+| GET | `/api/v1/merchant/dashboard` | [商家经营汇总及每日趋势](dashboard.md#商家经营汇总及每日趋势) | 商家 |
 
 ### AI 会话与流式问答
 

@@ -1,5 +1,5 @@
 openapi: "3.0.3"
-info: {"title":"非遗文化管理平台 API","version":"1.2.0","description":"统一账号、普通用户/商家/管理员三类身份。JSON 成功响应使用 Result，code 为 1，msg 可为 null。分页包含 total 和 records。接口设计稿。"}
+info: {"title":"非遗文化管理平台 API","version":"1.3.0","description":"统一账号。用户端与管理端分别登录，商家通过用户端会话访问工作台。JSON 成功响应使用 Result，code 为 1，msg 可为 null。分页包含 total 和 records。接口设计稿。"}
 servers: [{"url":"/api/v1"}]
 security: [{"bearerAuth":[]}]
 paths:
@@ -32,8 +32,8 @@ paths:
   "/auth/captcha":
     get:
       tags: ["Auth"]
-      summary: "图形验证码"
-      description: "生成一次后台登录挑战，返回图片和配套的验证码标识。"
+      summary: "管理员图形验证码"
+      description: "生成一次管理员登录挑战，返回图片和配套的验证码标识。"
       operationId: "getAuthCaptcha"
       security: []
       responses:
@@ -66,9 +66,10 @@ paths:
     post:
       tags: ["Auth"]
       summary: "用户端验证码登录"
-      description: "核验邮箱和登录验证码，返回用户端令牌与账号资料。未激活或封禁账号禁止登录，用户端令牌不能调用后台受保护接口。"
+      description: "普通用户和商家均使用邮箱验证码登录。校验账号与角色状态后签发用户端令牌，可用于用户端和授权的商家工作台接口。"
       operationId: "postAuthLogin"
       security: []
+      x-login-account-types: [2,3]
       responses:
         "200": {"$ref":"#/components/responses/LoginResultResult"}
         "400": {"$ref":"#/components/responses/E400"}
@@ -92,10 +93,11 @@ paths:
   "/admin/auth/login":
     post:
       tags: ["Auth"]
-      summary: "商家与管理员登录"
-      description: "商家与管理员共用此入口。核验密码、图形验证码和账号状态，只有启用的商家或管理员角色能获得后台令牌。"
+      summary: "管理员登录"
+      description: "仅接受管理员角色账号。核验用户名、密码、图形验证码及账号和角色状态，签发管理端令牌。"
       operationId: "postAdminAuthLogin"
       security: []
+      x-login-account-types: [1]
       responses:
         "200": {"$ref":"#/components/responses/LoginResultResult"}
         "400": {"$ref":"#/components/responses/E400"}
@@ -124,6 +126,7 @@ paths:
       summary: "退出登录"
       description: "注销当前令牌，退出后使用该令牌访问受保护资源返回 401。"
       x-access: "三端登录账号"
+      x-session: ["user","admin"]
       operationId: "postAuthLogout"
       responses:
         "200": {"$ref":"#/components/responses/EmptyResult"}
@@ -138,8 +141,9 @@ paths:
     get:
       tags: ["Profile"]
       summary: "本人资料"
-      description: "按当前登录账号返回个人资料和角色信息。"
-      x-access: "三端登录账号"
+      description: "按当前登录账号读取最新个人资料及角色。普通用户申请入驻通过后，accountType 为 3 时显示商家工作台入口。"
+      x-access: "普通用户、商家"
+      x-session: "user"
       operationId: "getAppProfile"
       responses:
         "200": {"$ref":"#/components/responses/UserResult"}
@@ -154,8 +158,43 @@ paths:
       tags: ["Profile"]
       summary: "修改资料"
       description: "只更新提交的资料，至少提交一项资料变更。仅提交验证码无效，更换联系方式时校验本人身份和新值唯一性。"
-      x-access: "三端登录账号"
+      x-access: "普通用户、商家"
+      x-session: "user"
       operationId: "putAppProfile"
+      responses:
+        "200": {"$ref":"#/components/responses/UserResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProfileInput"}}}}
+  "/admin/profile":
+    get:
+      tags: ["Profile"]
+      summary: "管理员本人资料"
+      description: "返回当前管理员的个人资料和当前角色。"
+      x-access: "管理员"
+      x-session: "admin"
+      operationId: "getAdminProfile"
+      responses:
+        "200": {"$ref":"#/components/responses/UserResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Profile"]
+      summary: "管理员修改资料"
+      description: "只更新提交的资料，至少提交一项资料变更。仅提交验证码无效，更换联系方式时校验本人身份和新值唯一性。"
+      x-access: "管理员"
+      x-session: "admin"
+      operationId: "putAdminProfile"
       responses:
         "200": {"$ref":"#/components/responses/UserResult"}
         "400": {"$ref":"#/components/responses/E400"}
@@ -171,8 +210,30 @@ paths:
       tags: ["Profile"]
       summary: "修改头像"
       description: "将本人头像替换为已上传且归属有效的头像地址。"
-      x-access: "三端登录账号"
+      x-access: "普通用户、商家"
+      x-session: "user"
       operationId: "putAppProfileAvatar"
+      responses:
+        "200": {"$ref":"#/components/responses/UserResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"avatarUrl":{"type":"string","maxLength":512}},"required":["avatarUrl"]}}
+  "/admin/profile/avatar":
+    put:
+      tags: ["Profile"]
+      summary: "管理员修改头像"
+      description: "将本人头像替换为已上传且归属有效的头像地址。"
+      x-access: "管理员"
+      x-session: "admin"
+      operationId: "putAdminProfileAvatar"
       responses:
         "200": {"$ref":"#/components/responses/UserResult"}
         "400": {"$ref":"#/components/responses/E400"}
@@ -191,8 +252,37 @@ paths:
       tags: ["Profile"]
       summary: "修改密码"
       description: "核验原密码和两次新密码，更新成功后使旧令牌失效。"
-      x-access: "三端登录账号"
+      x-access: "普通用户、商家"
+      x-session: "user"
       operationId: "putAppProfilePassword"
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                oldPassword: {"type":"string","format":"password","minLength":8,"maxLength":64}
+                newPassword: {"type":"string","format":"password","minLength":8,"maxLength":64}
+                confirmPassword: {"type":"string","format":"password","minLength":8,"maxLength":64}
+              required: ["oldPassword","newPassword","confirmPassword"]
+  "/admin/profile/password":
+    put:
+      tags: ["Profile"]
+      summary: "管理员修改密码"
+      description: "核验原密码和两次新密码，更新成功后使旧令牌失效。"
+      x-access: "管理员"
+      x-session: "admin"
+      operationId: "putAdminProfilePassword"
       responses:
         "200": {"$ref":"#/components/responses/EmptyResult"}
         "400": {"$ref":"#/components/responses/E400"}
@@ -217,9 +307,27 @@ paths:
     get:
       tags: ["Roles"]
       summary: "当前权限菜单"
-      description: "返回当前商家或管理员获授权且启用的菜单及操作树，按同级顺序排列。"
-      x-access: "商家、管理员"
+      description: "返回当前管理员获授权且启用的菜单及操作树，按同级顺序排列。"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminMenusMe"
+      responses:
+        "200": {"$ref":"#/components/responses/MenuListResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/merchant/menus/me":
+    get:
+      tags: ["Roles"]
+      summary: "商家当前权限菜单"
+      description: "返回当前商家获授权且启用的工作台菜单及操作树，按同级顺序排列。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "getMerchantMenusMe"
       responses:
         "200": {"$ref":"#/components/responses/MenuListResult"}
         "400": {"$ref":"#/components/responses/E400"}
@@ -235,6 +343,7 @@ paths:
       summary: "完整菜单树"
       description: "返回可分配的完整菜单树，供管理员编辑角色权限。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminMenus"
       x-permission: "role:manage"
       responses:
@@ -252,6 +361,7 @@ paths:
       summary: "角色分页"
       description: "按名称和启用状态查询角色，返回每个角色所属的账号类型。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminRoles"
       x-permission: "role:manage"
       parameters:
@@ -273,6 +383,7 @@ paths:
       summary: "添加角色"
       description: "创建角色并指定账号类型。角色编码须唯一，新增角色初始没有已分配菜单。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminRoles"
       x-permission: "role:manage"
       responses:
@@ -291,6 +402,7 @@ paths:
       summary: "已选菜单"
       description: "查询指定角色已选的菜单和操作 ID，供权限树回显。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminRolesRoleIdMenus"
       x-permission: "role:manage"
       parameters:
@@ -309,6 +421,7 @@ paths:
       summary: "更新角色菜单"
       description: "整体替换角色菜单关联。校验所有节点及授权范围，禁止越权授予或移除最后一个有效管理员的管理权限。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminRolesRoleIdMenus"
       x-permission: "role:manage"
       parameters:
@@ -336,6 +449,7 @@ paths:
       summary: "账号分页"
       description: "按用户名、邮箱、账号类型和状态组合查询统一账号。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminUsers"
       x-permission: "user:manage"
       parameters:
@@ -359,6 +473,7 @@ paths:
       summary: "添加普通用户"
       description: "由管理员创建普通用户，角色由服务端指定，用户名及联系方式须唯一。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminUsers"
       x-permission: "user:manage"
       responses:
@@ -388,6 +503,7 @@ paths:
       summary: "账号详情"
       description: "查看指定账号及其角色资料，排除已删除账号。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminUsersUserId"
       x-permission: "user:manage"
       parameters:
@@ -407,6 +523,7 @@ paths:
       summary: "切换账号状态"
       description: "切换指定账号的状态，禁止将自己设为未激活或封禁。封禁后使现有令牌失效。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminUsersUserIdStatus"
       x-permission: "user:manage"
       parameters:
@@ -430,6 +547,7 @@ paths:
       summary: "提交入驻申请"
       description: "普通用户使用当前账号申请入驻。已有待审或已通过申请时返回冲突，拒绝后允许重提。"
       x-access: "普通用户"
+      x-session: "user"
       operationId: "postAppMerchantApplications"
       responses:
         "200": {"$ref":"#/components/responses/ApplicationResult"}
@@ -446,6 +564,7 @@ paths:
       summary: "本人入驻申请"
       description: "按提交时间倒序列出本人历次申请及审核结果。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "getAppMerchantApplications"
       parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/PageSize"}]
       responses:
@@ -463,6 +582,7 @@ paths:
       summary: "入驻申请分页"
       description: "按认证名称、联系电话和审批状态筛选入驻申请。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminMerchantApplications"
       x-permission: "application:manage"
       parameters:
@@ -486,6 +606,7 @@ paths:
       summary: "申请详情"
       description: "查看指定入驻申请、联系资料、受保护的材料地址和审批结果。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminMerchantApplicationsApplicationId"
       x-permission: "application:manage"
       parameters:
@@ -507,8 +628,9 @@ paths:
     put:
       tags: ["Merchant"]
       summary: "审批商家入驻"
-      description: "只审批待审申请，禁止自审。记录审核人及时间，通过时在同一事务把申请人切换为商家角色并使旧授权失效，拒绝时保留原角色。"
+      description: "只审批待审申请，禁止自审。记录审核人及时间，通过时在同一事务切换原账号为商家角色，保留有效用户端会话。拒绝时保留原角色。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminMerchantApplicationsApplicationIdReview"
       x-permission: "application:manage"
       parameters:
@@ -540,6 +662,7 @@ paths:
       summary: "商家分页"
       description: "仅查询商家类型的账号，按用户名、邮箱、真实姓名和状态筛选。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminMerchants"
       x-permission: "merchant:manage"
       parameters:
@@ -564,6 +687,7 @@ paths:
       summary: "商家详情"
       description: "按商家账号 ID 查看资料，认证名称取最近一次通过的入驻申请。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminMerchantsMerchantId"
       x-permission: "merchant:manage"
       parameters:
@@ -584,8 +708,9 @@ paths:
     put:
       tags: ["Merchant"]
       summary: "修改商家"
-      description: "修改指定商家的资料，至少提交一个字段。调整角色另需 role:manage，目标必须为可授予的启用商家角色，变更后旧授权失效。"
+      description: "修改指定商家的资料，至少提交一个字段。调整角色另需 role:manage，目标必须为可授予的启用商家角色，新的权限以服务端当前角色为准。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminMerchantsMerchantId"
       x-permission: "merchant:manage"
       parameters:
@@ -623,6 +748,7 @@ paths:
       summary: "切换商家状态"
       description: "变更商家账号状态。封禁后使现有令牌失效，保留历史订单。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminMerchantsMerchantIdStatus"
       x-permission: "merchant:manage"
       parameters:
@@ -707,6 +833,7 @@ paths:
       summary: "作品状态流转"
       description: "草稿可提交待审，草稿或待审可发布，待审可退回草稿，已发布可下架。发布时记录发布时间。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminWorksWorkIdStatus"
       x-permission: "work:manage"
       parameters:
@@ -730,6 +857,7 @@ paths:
       summary: "添加作品媒体"
       description: "为作品添加已上传的图片、视频、音频或文档，并设置展示顺序。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminWorksWorkIdMedia"
       x-permission: "work:manage"
       parameters:
@@ -750,6 +878,7 @@ paths:
       summary: "修改媒体"
       description: "修改指定作品的媒体信息，先校验媒体归属。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminWorksWorkIdMediaMediaId"
       x-permission: "work:manage"
       parameters:
@@ -774,6 +903,7 @@ paths:
       summary: "移除媒体"
       description: "移除该作品下的指定媒体记录，其他作品的媒体不受影响。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "deleteAdminWorksWorkIdMediaMediaId"
       x-permission: "work:manage"
       parameters:
@@ -842,6 +972,7 @@ paths:
       summary: "设置关联作品"
       description: "整体替换该传承人的作品关联，所有作品须有效。传空数组表示解除全部关联。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminInheritorsInheritorIdWorks"
       x-permission: "inheritor:manage"
       parameters:
@@ -917,6 +1048,7 @@ paths:
       summary: "提交活动报名"
       description: "在活动开始前且报名开放时提交本人信息。同一账号每场限报一次，初始待审。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "postAppActivitiesActivityIdRegistrations"
       parameters:
         -
@@ -940,6 +1072,7 @@ paths:
       summary: "本人报名记录"
       description: "查询本人报名记录、审核结果和签到时间。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "getAppRegistrations"
       parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/PageSize"}]
       responses:
@@ -957,6 +1090,7 @@ paths:
       summary: "更新活动状态"
       description: "按活动进程切换草稿、报名中、进行中和已结束状态，禁止倒退或跳过必要阶段。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminActivitiesActivityIdStatus"
       x-permission: "activity:manage"
       parameters:
@@ -984,6 +1118,7 @@ paths:
       summary: "报名分页"
       description: "按报名审核状态列出本场活动报名者。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminActivitiesActivityIdRegistrations"
       x-permission: "registration:manage"
       parameters:
@@ -1010,6 +1145,7 @@ paths:
       summary: "报名审核"
       description: "将待审报名标为通过或拒绝，已处理的报名不能重复审核。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminRegistrationsRegistrationIdReview"
       x-permission: "registration:manage"
       parameters:
@@ -1037,6 +1173,7 @@ paths:
       summary: "活动签到"
       description: "为进行中活动中已通过的报名签到。重复操作返回首次签到记录。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminRegistrationsRegistrationIdCheckIn"
       x-permission: "registration:manage"
       parameters:
@@ -1152,6 +1289,7 @@ paths:
       summary: "本人学习记录"
       description: "读取本人在该课程的续学位置，首次学习尚无记录时返回 404。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "getAppCoursesCourseIdStudyRecord"
       parameters:
         -
@@ -1173,6 +1311,7 @@ paths:
       summary: "保存学习记录"
       description: "按本人账号和课程保存或更新一条续学记录，校验章节归属、进度和播放位置。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "putAppCoursesCourseIdStudyRecord"
       parameters:
         -
@@ -1196,6 +1335,7 @@ paths:
       summary: "切换课程状态"
       description: "发布课程或撤回发布。撤回后在公开列表和章节中隐藏。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminCoursesCourseIdStatus"
       x-permission: "course:manage"
       parameters:
@@ -1296,6 +1436,7 @@ paths:
       summary: "收藏列表"
       description: "分页查看本人收藏，标记当前是否可购买。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "getAppFavorites"
       parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/PageSize"}]
       responses:
@@ -1313,6 +1454,7 @@ paths:
       summary: "收藏"
       description: "收藏指定商品，重复操作视为成功。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "putAppFavoritesProductId"
       parameters:
         -
@@ -1334,6 +1476,7 @@ paths:
       summary: "取消收藏"
       description: "取消本人收藏，已取消时同样成功。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "deleteAppFavoritesProductId"
       parameters:
         -
@@ -1356,6 +1499,7 @@ paths:
       summary: "切换分类状态"
       description: "切换分类启用状态。停用后该分类的商品不可公开购买。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminProductCategoriesCategoryIdStatus"
       x-permission: "category:manage"
       parameters:
@@ -1382,8 +1526,37 @@ paths:
       tags: ["Products"]
       summary: "商品上下架"
       description: "切换商品上下架。上架要求商品审核通过、所属分类有效且商品未删除。"
-      x-access: "商家、管理员"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminProductsProductIdStatus"
+      x-permission: "product:manage"
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AdminProductResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"status":{"type":"integer","enum":[0,1]}},"required":["status"]}}
+  "/merchant/products/{productId}/status":
+    put:
+      tags: ["Products"]
+      summary: "商家商品上下架"
+      description: "切换商品上下架。上架要求商品审核通过、所属分类有效且商品未删除。 商品必须归当前商家。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "putMerchantProductsProductIdStatus"
       x-permission: "product:manage"
       parameters:
         -
@@ -1410,6 +1583,7 @@ paths:
       summary: "审核商品"
       description: "对待审商品作出通过或拒绝决定，审批与上架分开执行。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminProductsProductIdAudit"
       x-permission: "product:audit"
       parameters:
@@ -1440,8 +1614,37 @@ paths:
       tags: ["Products"]
       summary: "库存调整"
       description: "按非零增量调整库存，扣减后库存须大于等于零，库存不足返回冲突。"
-      x-access: "商家、管理员"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminProductsProductIdStockAdjustments"
+      x-permission: "product:manage"
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AdminProductResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"delta":{"type":"integer","format":"int32"}},"required":["delta"]}}
+  "/merchant/products/{productId}/stock-adjustments":
+    post:
+      tags: ["Products"]
+      summary: "商家库存调整"
+      description: "按非零增量调整库存，扣减后库存须大于等于零，库存不足返回冲突。 商品必须归当前商家。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "postMerchantProductsProductIdStockAdjustments"
       x-permission: "product:manage"
       parameters:
         -
@@ -1468,6 +1671,7 @@ paths:
       summary: "本人地址"
       description: "返回本人全部收货地址，默认地址优先。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "getAppAddresses"
       responses:
         "200": {"$ref":"#/components/responses/AddressListResult"}
@@ -1483,6 +1687,7 @@ paths:
       summary: "新增地址"
       description: "新增本人收货地址。首个地址自动设为默认，切换默认地址时同时取消旧默认。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "postAppAddresses"
       responses:
         "200": {"$ref":"#/components/responses/AddressResult"}
@@ -1500,6 +1705,7 @@ paths:
       summary: "地址详情"
       description: "读取本人指定的收货地址。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "getAppAddressesAddressId"
       parameters:
         -
@@ -1521,6 +1727,7 @@ paths:
       summary: "修改地址"
       description: "更新本人收货地址。默认地址变更与其他地址状态在同一事务完成。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "putAppAddressesAddressId"
       parameters:
         -
@@ -1543,6 +1750,7 @@ paths:
       summary: "删除地址"
       description: "删除本人的地址，历史订单保留成交时的收货快照。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "deleteAppAddressesAddressId"
       parameters:
         -
@@ -1565,6 +1773,7 @@ paths:
       summary: "设为默认地址"
       description: "把该地址设为本人唯一默认地址，重复设置返回当前结果。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "putAppAddressesAddressIdDefault"
       parameters:
         -
@@ -1587,6 +1796,7 @@ paths:
       summary: "购物车分页"
       description: "分页查看本人购物车，返回商品当前价格、数量及可购买状态。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "getAppCartItems"
       parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/PageSize"}]
       responses:
@@ -1603,6 +1813,7 @@ paths:
       summary: "加入购物车"
       description: "将可售商品加入本人购物车，相同商品累加数量并校验库存。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "postAppCartItems"
       responses:
         "200": {"$ref":"#/components/responses/CartItemResult"}
@@ -1629,6 +1840,7 @@ paths:
       summary: "修改购物车数量"
       description: "将本人购物车条目的数量改为指定值，数量至少为 1 且不能超过库存。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "putAppCartItemsCartItemId"
       parameters:
         -
@@ -1654,6 +1866,7 @@ paths:
       summary: "删除购物车条目"
       description: "删除本人的单个购物车条目。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "deleteAppCartItemsCartItemId"
       parameters:
         -
@@ -1676,6 +1889,7 @@ paths:
       summary: "批量删除购物车条目"
       description: "按条目 ID 批量删除，任一条目不属于本人则整批拒绝。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "postAppCartItemsBatchDelete"
       responses:
         "200": {"$ref":"#/components/responses/EmptyResult"}
@@ -1701,6 +1915,7 @@ paths:
       summary: "结算预览"
       description: "核对本人地址、购物车条目和可售库存，按商家分组计算小计与合计，预览不扣库存。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "postAppOrdersPreview"
       responses:
         "200": {"$ref":"#/components/responses/QuoteResult"}
@@ -1718,6 +1933,7 @@ paths:
       summary: "创建订单并按商家拆单"
       description: "重新计价并核对预览合计，按商家分别建单。锁定库存、扣减、保存商品和地址快照、清理所选条目在同一事务完成。价格或库存变化返回 409。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "postAppOrders"
       responses:
         "200": {"$ref":"#/components/responses/OrderListResult"}
@@ -1734,6 +1950,7 @@ paths:
       summary: "我的订单分页"
       description: "按订单号与展示状态筛选本人订单，按下单时间倒序返回。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "getAppOrders"
       parameters:
         - {"name":"orderNo","in":"query","required":false,"schema":{"type":"string","maxLength":40}}
@@ -1755,6 +1972,7 @@ paths:
       summary: "本人订单详情"
       description: "返回本人订单的成交明细、收货快照、支付、物流和售后记录。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "getAppOrdersOrderId"
       parameters:
         -
@@ -1777,6 +1995,7 @@ paths:
       summary: "模拟支付"
       description: "模拟支付本人待支付订单，金额由服务端根据订单确定。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "postAppOrdersOrderIdPay"
       parameters:
         -
@@ -1804,6 +2023,7 @@ paths:
       summary: "取消订单"
       description: "关闭本人待支付或已支付未发货订单。已支付订单先全额退款，库存只回补一次。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "postAppOrdersOrderIdCancel"
       parameters:
         -
@@ -1826,6 +2046,7 @@ paths:
       summary: "确认收货"
       description: "买家确认已发货订单，记录完成时间。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "postAppOrdersOrderIdConfirm"
       parameters:
         -
@@ -1848,6 +2069,7 @@ paths:
       summary: "整单售后申请"
       description: "为本人已完成订单申请整单退款或换货。存在未办结申请或已全额退款时拒绝重复申请。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "postAppOrdersOrderIdAfterSales"
       parameters:
         -
@@ -1870,6 +2092,7 @@ paths:
       summary: "本人售后历史"
       description: "按申请时间倒序返回本人该订单的历次售后和处理进度。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "getAppOrdersOrderIdAfterSales"
       parameters:
         -
@@ -1890,9 +2113,33 @@ paths:
     get:
       tags: ["Orders"]
       summary: "后台订单分页"
-      description: "按订单号及展示状态查询经营订单。商家仅能查看自己收到的订单。"
-      x-access: "商家、管理员"
+      description: "按订单号及展示状态查询平台订单。"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminOrders"
+      x-permission: "order:manage"
+      parameters:
+        - {"name":"orderNo","in":"query","required":false,"schema":{"type":"string","maxLength":40}}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[0,1,2,3,4,5,6,7,8,9,10,11]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/OrderPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/merchant/orders":
+    get:
+      tags: ["Orders"]
+      summary: "商家订单分页"
+      description: "按订单号及展示状态分页查看自家收到的订单。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "getMerchantOrders"
       x-permission: "order:manage"
       parameters:
         - {"name":"orderNo","in":"query","required":false,"schema":{"type":"string","maxLength":40}}
@@ -1913,8 +2160,33 @@ paths:
       tags: ["Orders"]
       summary: "后台订单详情"
       description: "在授权范围内查看订单明细、收货资料、物流、付款和售后记录。"
-      x-access: "商家、管理员"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminOrdersOrderId"
+      x-permission: "order:manage"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/OrderDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/merchant/orders/{orderId}":
+    get:
+      tags: ["Orders"]
+      summary: "商家订单详情"
+      description: "在授权范围内查看订单明细、收货资料、物流、付款和售后记录。 所关联订单必须归当前商家。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "getMerchantOrdersOrderId"
       x-permission: "order:manage"
       parameters:
         -
@@ -1936,8 +2208,37 @@ paths:
       tags: ["Orders"]
       summary: "发货"
       description: "为已支付且尚未发货的授权订单填写物流单号，记录发货时间。"
-      x-access: "商家、管理员"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminOrdersOrderIdShip"
+      x-permission: "order:ship"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/OrderDetailResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json": {"schema":{"type":"object","properties":{"logisticsNo":{"type":"string","maxLength":100}},"required":["logisticsNo"]}}
+  "/merchant/orders/{orderId}/ship":
+    post:
+      tags: ["Orders"]
+      summary: "商家发货"
+      description: "为已支付且尚未发货的授权订单填写物流单号，记录发货时间。 所关联订单必须归当前商家。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "postMerchantOrdersOrderIdShip"
       x-permission: "order:ship"
       parameters:
         -
@@ -1963,8 +2264,33 @@ paths:
       tags: ["Orders"]
       summary: "后台售后历史"
       description: "查询授权订单下的售后申请、审核信息及办结情况。"
-      x-access: "商家、管理员"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminOrdersOrderIdAfterSales"
+      x-permission: "order:manage"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AfterSaleListResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/merchant/orders/{orderId}/after-sales":
+    get:
+      tags: ["Orders"]
+      summary: "商家售后历史"
+      description: "查询授权订单下的售后申请、审核信息及办结情况。 所关联订单必须归当前商家。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "getMerchantOrdersOrderIdAfterSales"
       x-permission: "order:manage"
       parameters:
         -
@@ -1986,8 +2312,44 @@ paths:
       tags: ["Orders"]
       summary: "售后审核"
       description: "审核待处理的整单退款或换货申请，记录当前审核人和时间。拒绝时提交原因，可附凭证。"
-      x-access: "商家、管理员"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminAfterSalesAfterSaleIdReview"
+      x-permission: "after-sale:review"
+      parameters:
+        -
+          name: "afterSaleId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AfterSaleResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                reviewStatus: {"type":"integer","enum":[1,2]}
+                rejectReason: {"type":"string","maxLength":500,"description":"reviewStatus 为 2 时必须提供非空白拒绝原因。"}
+                rejectEvidenceUrls: {"type":"array","items":{"type":"string","maxLength":512},"maxItems":3}
+              required: ["reviewStatus"]
+  "/merchant/after-sales/{afterSaleId}/review":
+    put:
+      tags: ["Orders"]
+      summary: "商家售后审核"
+      description: "审核待处理的整单退款或换货申请，记录当前审核人和时间。拒绝时提交原因，可附凭证。 所关联订单必须归当前商家。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "putMerchantAfterSalesAfterSaleIdReview"
       x-permission: "after-sale:review"
       parameters:
         -
@@ -2020,8 +2382,36 @@ paths:
       tags: ["Orders"]
       summary: "售后办结"
       description: "仅办结已通过的申请。退款记录整单退款金额及时间，换货记录补发单号。相同申请重复提交不得重复退款。"
-      x-access: "商家、管理员"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminAfterSalesAfterSaleIdResolve"
+      x-permission: "after-sale:review"
+      parameters:
+        -
+          name: "afterSaleId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AfterSaleResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody:
+        required: true
+        content: {"application/json":{"schema":{"type":"object","properties":{"exchangeLogisticsNo":{"type":"string","maxLength":100,"description":"换货办结时必填，退款时省略。"}}}}}
+  "/merchant/after-sales/{afterSaleId}/resolve":
+    post:
+      tags: ["Orders"]
+      summary: "商家售后办结"
+      description: "仅办结已通过的申请。退款记录整单退款金额及时间，换货记录补发单号。相同申请重复提交不得重复退款。 所关联订单必须归当前商家。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "postMerchantAfterSalesAfterSaleIdResolve"
       x-permission: "after-sale:review"
       parameters:
         -
@@ -2071,6 +2461,7 @@ paths:
       summary: "提交评价"
       description: "本人已完成订单的每条明细限评价一次，校验评分并过滤富文本。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "postAppOrderItemsOrderItemIdReviews"
       parameters:
         -
@@ -2092,9 +2483,33 @@ paths:
     get:
       tags: ["Reviews"]
       summary: "评价分页"
-      description: "按订单号和评分查询评价，商家限本人经营订单。"
-      x-access: "商家、管理员"
+      description: "按订单号和评分查询平台商品评价。"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminReviews"
+      x-permission: "review:read"
+      parameters:
+        - {"name":"orderNo","in":"query","required":false,"schema":{"type":"string","maxLength":40}}
+        - {"name":"rating","in":"query","required":false,"schema":{"type":"integer","enum":[1,2,3,4,5]}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/ReviewPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/merchant/reviews":
+    get:
+      tags: ["Reviews"]
+      summary: "商家评价分页"
+      description: "按订单号和评分查询自家订单产生的评价。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "getMerchantReviews"
       x-permission: "review:read"
       parameters:
         - {"name":"orderNo","in":"query","required":false,"schema":{"type":"string","maxLength":40}}
@@ -2115,7 +2530,8 @@ paths:
       tags: ["Reviews"]
       summary: "评价详情"
       description: "在订单归属范围内查看商品评价和对应订单明细标识。"
-      x-access: "商家、管理员"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminReviewsReviewId"
       x-permission: "review:read"
       parameters:
@@ -2138,6 +2554,7 @@ paths:
       summary: "软删除评价"
       description: "管理员隐藏违规评价，保留原始记录和一次评价限制。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "deleteAdminReviewsReviewId"
       x-permission: "review:delete"
       parameters:
@@ -2155,13 +2572,59 @@ paths:
         "409": {"$ref":"#/components/responses/E409"}
         "429": {"$ref":"#/components/responses/E429"}
         "500": {"$ref":"#/components/responses/E500"}
+  "/merchant/reviews/{reviewId}":
+    get:
+      tags: ["Reviews"]
+      summary: "商家评价详情"
+      description: "在订单归属范围内查看商品评价和对应订单明细标识。 所关联订单必须归当前商家。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "getMerchantReviewsReviewId"
+      x-permission: "review:read"
+      parameters:
+        -
+          name: "reviewId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/ReviewResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
   "/admin/dashboard":
     get:
       tags: ["Dashboard"]
       summary: "经营汇总及每日趋势"
-      description: "按上海时区逐日汇总，默认含今天的近 7 天，最多 366 天，空日期补零。商家仅能查看自身经营数据，平台汇总另需 dashboard:overview。"
-      x-access: "商家、管理员"
+      description: "按上海时区逐日汇总全站数据，另需 dashboard:overview。默认含今天的近 7 天，最多 366 天，空日期补零。"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminDashboard"
+      x-permission: "dashboard:read"
+      parameters:
+        - {"name":"from","in":"query","required":false,"schema":{"type":"string","format":"date"}}
+        - {"name":"to","in":"query","required":false,"schema":{"type":"string","format":"date"}}
+      responses:
+        "200": {"$ref":"#/components/responses/DashboardResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/merchant/dashboard":
+    get:
+      tags: ["Dashboard"]
+      summary: "商家经营汇总及每日趋势"
+      description: "按上海时区逐日汇总当前商家自己的经营数据，userCount 为 null。默认含今天的近 7 天，最多 366 天，空日期补零。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "getMerchantDashboard"
       x-permission: "dashboard:read"
       parameters:
         - {"name":"from","in":"query","required":false,"schema":{"type":"string","format":"date"}}
@@ -2181,6 +2644,7 @@ paths:
       summary: "会话分页"
       description: "按最近更新时间倒序列出本人会话。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "getAppConversations"
       parameters: [{"$ref":"#/components/parameters/Page"},{"$ref":"#/components/parameters/PageSize"}]
       responses:
@@ -2197,6 +2661,7 @@ paths:
       summary: "新建会话"
       description: "新建本人会话。省略标题时使用“新对话”，此时请求体传空对象。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "postAppConversations"
       responses:
         "200": {"$ref":"#/components/responses/ConversationResult"}
@@ -2216,6 +2681,7 @@ paths:
       summary: "消息历史"
       description: "按消息 ID 查询本人指定会话的历史消息。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "getAppConversationsConversationIdMessages"
       parameters:
         -
@@ -2239,6 +2705,7 @@ paths:
       summary: "发送消息并接收流式回答"
       description: "保存用户问题后流式发送回答，同会话只允许一次生成。保存完整回答后发送 done，生成失败发送 error。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "postAppConversationsConversationIdMessages"
       parameters:
         -
@@ -2270,6 +2737,7 @@ paths:
       summary: "永久删除会话"
       description: "永久删除本人会话及消息，阻止未完成的生成任务再次写入。"
       x-access: "登录用户（本人）"
+      x-session: "user"
       operationId: "deleteAppConversationsConversationId"
       parameters:
         -
@@ -2292,6 +2760,7 @@ paths:
       summary: "上传文件"
       description: "按用途校验文件内容、类型、大小和权限，返回可持久化访问地址。认证材料及售后凭证走私有访问。"
       x-access: "三端登录账号"
+      x-session: ["user","admin"]
       operationId: "postFiles"
       responses:
         "200": {"$ref":"#/components/responses/UploadResultResult"}
@@ -2318,6 +2787,7 @@ paths:
       summary: "私有文件访问"
       description: "凭登录身份和文件标识读取私有内容，按关联的入驻申请或售后订单校验访问权限。"
       x-access: "三端登录账号"
+      x-session: ["user","admin"]
       operationId: "getFilesFileId"
       parameters:
         - {"name":"fileId","in":"path","required":true,"schema":{"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}}
@@ -2336,6 +2806,7 @@ paths:
       summary: "作品分页"
       description: "按标题、类别、地区、状态及创建区间检索作品，含未发布内容。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminWorks"
       x-permission: "work:manage"
       parameters:
@@ -2362,6 +2833,7 @@ paths:
       summary: "新增作品"
       description: "创建非遗作品草稿，创建人取当前管理员。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminWorks"
       x-permission: "work:manage"
       responses:
@@ -2380,6 +2852,7 @@ paths:
       summary: "作品详情"
       description: "查看后台作品详情及媒体、传承人和相关作品。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminWorksWorkId"
       x-permission: "work:manage"
       parameters:
@@ -2398,6 +2871,7 @@ paths:
       summary: "修改作品"
       description: "更新作品信息，发布与下架通过独立状态接口执行。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminWorksWorkId"
       x-permission: "work:manage"
       parameters:
@@ -2417,6 +2891,7 @@ paths:
       summary: "删除作品"
       description: "仅允许对草稿或已下架作品执行软删除。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "deleteAdminWorksWorkId"
       x-permission: "work:manage"
       parameters:
@@ -2436,6 +2911,7 @@ paths:
       summary: "传承人分页"
       description: "按姓名、称号和地区查询传承人资料。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminInheritors"
       x-permission: "inheritor:manage"
       parameters:
@@ -2458,6 +2934,7 @@ paths:
       summary: "新增传承人"
       description: "录入传承人的基本信息和传承经历。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminInheritors"
       x-permission: "inheritor:manage"
       responses:
@@ -2476,6 +2953,7 @@ paths:
       summary: "传承人详情"
       description: "查看传承人资料与已关联的作品。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminInheritorsInheritorId"
       x-permission: "inheritor:manage"
       parameters:
@@ -2498,6 +2976,7 @@ paths:
       summary: "修改传承人"
       description: "更新传承人资料，作品关联使用独立接口维护。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminInheritorsInheritorId"
       x-permission: "inheritor:manage"
       parameters:
@@ -2521,6 +3000,7 @@ paths:
       summary: "删除传承人"
       description: "软删除传承人，公开列表和作品详情不再展示该传承人。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "deleteAdminInheritorsInheritorId"
       x-permission: "inheritor:manage"
       parameters:
@@ -2544,6 +3024,7 @@ paths:
       summary: "活动分页"
       description: "查询包含草稿在内的活动列表，支持标题、类型和状态组合筛选。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminActivities"
       x-permission: "activity:manage"
       parameters:
@@ -2566,6 +3047,7 @@ paths:
       summary: "新增活动"
       description: "创建活动草稿，结束时间必须晚于开始时间。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminActivities"
       x-permission: "activity:manage"
       responses:
@@ -2584,6 +3066,7 @@ paths:
       summary: "活动详情"
       description: "查看活动详情和当前状态。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminActivitiesActivityId"
       x-permission: "activity:manage"
       parameters:
@@ -2606,6 +3089,7 @@ paths:
       summary: "修改活动"
       description: "更新活动内容及时间，结束时间必须晚于开始时间。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminActivitiesActivityId"
       x-permission: "activity:manage"
       parameters:
@@ -2629,6 +3113,7 @@ paths:
       summary: "删除活动"
       description: "软删除活动，保留报名与签到记录。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "deleteAdminActivitiesActivityId"
       x-permission: "activity:manage"
       parameters:
@@ -2652,6 +3137,7 @@ paths:
       summary: "课程分页"
       description: "按标题、难度和发布状态查询课程及有效章节数。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminCourses"
       x-permission: "course:manage"
       parameters:
@@ -2674,6 +3160,7 @@ paths:
       summary: "新增课程"
       description: "创建未发布课程，记录当前管理员为创建人。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminCourses"
       x-permission: "course:manage"
       responses:
@@ -2692,6 +3179,7 @@ paths:
       summary: "课程详情"
       description: "查看课程与按顺序排列的章节目录。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminCoursesCourseId"
       x-permission: "course:manage"
       parameters:
@@ -2714,6 +3202,7 @@ paths:
       summary: "修改课程"
       description: "修改课程资料，发布状态单独维护。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminCoursesCourseId"
       x-permission: "course:manage"
       parameters:
@@ -2737,6 +3226,7 @@ paths:
       summary: "删除课程"
       description: "软删除课程并隐藏公开入口，保留关联学习记录。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "deleteAdminCoursesCourseId"
       x-permission: "course:manage"
       parameters:
@@ -2760,6 +3250,7 @@ paths:
       summary: "章节分页"
       description: "分页查询该课程下的有效章节。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminCoursesCourseIdChapters"
       x-permission: "chapter:manage"
       parameters:
@@ -2784,6 +3275,7 @@ paths:
       summary: "新增章节"
       description: "在指定课程下创建图文章节或视频章节，至少提供一种内容。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminCoursesCourseIdChapters"
       x-permission: "chapter:manage"
       parameters:
@@ -2808,6 +3300,7 @@ paths:
       summary: "章节详情"
       description: "查看归属该课程的章节正文和教学视频。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminCoursesCourseIdChaptersChapterId"
       x-permission: "chapter:manage"
       parameters:
@@ -2835,6 +3328,7 @@ paths:
       summary: "修改章节"
       description: "校验章节归属并修改章节内容或排序，至少提供图文或视频之一。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminCoursesCourseIdChaptersChapterId"
       x-permission: "chapter:manage"
       parameters:
@@ -2863,6 +3357,7 @@ paths:
       summary: "删除章节"
       description: "软删除指定课程下的章节。续学时若该章节已不可用，定位至可用章节。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "deleteAdminCoursesCourseIdChaptersChapterId"
       x-permission: "chapter:manage"
       parameters:
@@ -2891,6 +3386,7 @@ paths:
       summary: "商品分类分页"
       description: "按名称和启用状态查找商品分类。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminProductCategories"
       x-permission: "category:manage"
       parameters:
@@ -2912,6 +3408,7 @@ paths:
       summary: "新增商品分类"
       description: "创建商品分类，名称需唯一。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminProductCategories"
       x-permission: "category:manage"
       responses:
@@ -2930,6 +3427,7 @@ paths:
       summary: "商品分类详情"
       description: "查看指定商品分类。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminProductCategoriesCategoryId"
       x-permission: "category:manage"
       parameters:
@@ -2952,6 +3450,7 @@ paths:
       summary: "修改商品分类"
       description: "更新商品分类的名称和状态，分类名称须唯一。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminProductCategoriesCategoryId"
       x-permission: "category:manage"
       parameters:
@@ -2975,6 +3474,7 @@ paths:
       summary: "删除商品分类"
       description: "软删除商品分类，隐藏该分类下的商品并禁止结算。"
       x-access: "管理员"
+      x-session: "admin"
       operationId: "deleteAdminProductCategoriesCategoryId"
       x-permission: "category:manage"
       parameters:
@@ -2996,8 +3496,9 @@ paths:
     get:
       tags: ["Products"]
       summary: "商品分页"
-      description: "按标题、分类、上下架状态、审核结果和库存区间查询。商家限自己的商品，平台管理员可处理审核。"
-      x-access: "商家、管理员"
+      description: "按标题、分类、上下架状态、审核结果和库存区间查询平台商品。"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminProducts"
       x-permission: "product:manage"
       parameters:
@@ -3025,9 +3526,59 @@ paths:
     post:
       tags: ["Products"]
       summary: "新增商品"
-      description: "登记商品和初始库存。所有者取当前商家或平台自营账号，初始下架且待审。"
-      x-access: "商家、管理员"
+      description: "登记平台自营商品和初始库存。所有者取当前平台自营账号，初始下架且待审。"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "postAdminProducts"
+      x-permission: "product:manage"
+      responses:
+        "200": {"$ref":"#/components/responses/AdminProductResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductCreate"}}}}
+  "/merchant/products":
+    get:
+      tags: ["Products"]
+      summary: "商家商品分页"
+      description: "按标题、分类、上下架状态、审核结果和库存区间查询当前商家的商品。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "getMerchantProducts"
+      x-permission: "product:manage"
+      parameters:
+        - {"name":"keyword","in":"query","required":false,"schema":{"type":"string","maxLength":200}}
+        -
+          name: "categoryId"
+          in: "query"
+          required: false
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+        - {"name":"status","in":"query","required":false,"schema":{"type":"integer","enum":[0,1]}}
+        - {"name":"auditStatus","in":"query","required":false,"schema":{"type":"integer","enum":[0,1,2]}}
+        - {"name":"minStock","in":"query","required":false,"schema":{"type":"integer","minimum":0}}
+        - {"name":"maxStock","in":"query","required":false,"schema":{"type":"integer","minimum":0}}
+        - {"$ref":"#/components/parameters/Page"}
+        - {"$ref":"#/components/parameters/PageSize"}
+      responses:
+        "200": {"$ref":"#/components/responses/AdminProductPageResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    post:
+      tags: ["Products"]
+      summary: "商家新增商品"
+      description: "登记当前商家的商品和初始库存。所有者由当前登录账号确定，初始下架且待审。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "postMerchantProducts"
       x-permission: "product:manage"
       responses:
         "200": {"$ref":"#/components/responses/AdminProductResult"}
@@ -3044,7 +3595,8 @@ paths:
       tags: ["Products"]
       summary: "商品详情"
       description: "查看授权商品的经营资料、库存及审核意见。"
-      x-access: "商家、管理员"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "getAdminProductsProductId"
       x-permission: "product:manage"
       parameters:
@@ -3066,7 +3618,8 @@ paths:
       tags: ["Products"]
       summary: "修改商品"
       description: "修改商品资料。关键展示信息或价格变化时重新下架待审，库存走独立调整接口。"
-      x-access: "商家、管理员"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "putAdminProductsProductId"
       x-permission: "product:manage"
       parameters:
@@ -3089,8 +3642,80 @@ paths:
       tags: ["Products"]
       summary: "删除商品"
       description: "软删除商品并同步下架，历史订单保留商品快照。"
-      x-access: "商家、管理员"
+      x-access: "管理员"
+      x-session: "admin"
       operationId: "deleteAdminProductsProductId"
+      x-permission: "product:manage"
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/EmptyResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+  "/merchant/products/{productId}":
+    get:
+      tags: ["Products"]
+      summary: "商家商品详情"
+      description: "查看授权商品的经营资料、库存及审核意见。 商品必须归当前商家。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "getMerchantProductsProductId"
+      x-permission: "product:manage"
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AdminProductResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+    put:
+      tags: ["Products"]
+      summary: "商家修改商品"
+      description: "修改商品资料。关键展示信息或价格变化时重新下架待审，库存走独立调整接口。 商品必须归当前商家。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "putMerchantProductsProductId"
+      x-permission: "product:manage"
+      parameters:
+        -
+          name: "productId"
+          in: "path"
+          required: true
+          schema: {"type":"string","pattern":"^[1-9][0-9]{0,18}$","example":"1001"}
+      responses:
+        "200": {"$ref":"#/components/responses/AdminProductResult"}
+        "400": {"$ref":"#/components/responses/E400"}
+        "401": {"$ref":"#/components/responses/E401"}
+        "403": {"$ref":"#/components/responses/E403"}
+        "404": {"$ref":"#/components/responses/E404"}
+        "409": {"$ref":"#/components/responses/E409"}
+        "429": {"$ref":"#/components/responses/E429"}
+        "500": {"$ref":"#/components/responses/E500"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductInput"}}}}
+    delete:
+      tags: ["Products"]
+      summary: "商家删除商品"
+      description: "软删除商品并同步下架，历史订单保留商品快照。 商品必须归当前商家。"
+      x-access: "商家"
+      x-session: "user"
+      operationId: "deleteMerchantProductsProductId"
       x-permission: "product:manage"
       parameters:
         -

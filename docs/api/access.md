@@ -6,7 +6,8 @@
 
 | 接口 | Method | Path | 访问范围 |
 | --- | --- | --- | --- |
-| [当前权限菜单](#当前权限菜单) | GET | `/api/v1/admin/menus/me` | 商家、管理员 |
+| [当前权限菜单](#当前权限菜单) | GET | `/api/v1/admin/menus/me` | 管理员 |
+| [商家当前权限菜单](#商家当前权限菜单) | GET | `/api/v1/merchant/menus/me` | 商家 |
 | [完整菜单树](#完整菜单树) | GET | `/api/v1/admin/menus` | 管理员 |
 | [角色分页](#角色分页) | GET | `/api/v1/admin/roles` | 管理员 |
 | [添加角色](#添加角色) | POST | `/api/v1/admin/roles` | 管理员 |
@@ -23,8 +24,43 @@
 
 - **Path 请求地址** `/api/v1/admin/menus/me`
 - **Method 请求类型** `GET`
-- **接口描述** 返回当前商家或管理员获授权且启用的菜单及操作树，按同级顺序排列。
-- **访问权限** 商家、管理员
+- **接口描述** 返回当前管理员获授权且启用的菜单及操作树，按同级顺序排列。
+- **访问权限** 管理员
+
+### 2. 请求参数
+
+| 请求名称 | 位置 | 类型 | 是否必须 | 说明与约束 |
+| --- | --- | --- | --- | --- |
+| `Authorization` | Header | `string` | 是 | `Bearer <JWT>` |
+
+### 3. 返回参数
+
+成功响应 `Result<List<MenuVO>>`。
+
+| 返回名称 | 类型 | 是否必须 | 可为 null | 说明 |
+| --- | --- | --- | --- | --- |
+| `code` | `integer` | 是 | 否 | 成功为 1 |
+| `msg` | `string` | 是 | 是 | 提示信息，成功时默认 null |
+| `data` | [`MenuVO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/vo/MenuVO.java) 数组 | 是 | 否 | 菜单与操作权限节点列表 |
+| `data[].id` | `string` | 是 | 否 | 菜单 ID |
+| `data[].parentId` | `string` | 否 | 是 | 上级菜单 ID，根节点为空 |
+| `data[].menuCode` | `string` | 是 | 否 | 唯一菜单编码，最多 64 个字符 |
+| `data[].name` | `string` | 是 | 否 | 菜单名称，最多 50 个字符 |
+| `data[].menuType` | `integer` | 是 | 否 | 节点类型，1 目录，2 页面，3 操作 |
+| `data[].routePath` | `string` | 否 | 是 | 前端路由，最多 200 个字符 |
+| `data[].permissionCode` | `string` | 否 | 是 | 后端操作权限标识，最多 100 个字符 |
+| `data[].sortOrder` | `integer` | 是 | 否 | 展示顺序，数值小的在前，≥ 0 |
+| `data[].status` | `integer` | 是 | 否 | 启用状态，0 停用，1 启用 |
+| `data[].children` | [`MenuVO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/vo/MenuVO.java) 数组 | 是 | 否 | 下级节点，结构与当前节点相同，叶节点返回空数组 |
+
+## 商家当前权限菜单
+
+### 1. 基本信息
+
+- **Path 请求地址** `/api/v1/merchant/menus/me`
+- **Method 请求类型** `GET`
+- **接口描述** 返回当前商家获授权且启用的工作台菜单及操作树，按同级顺序排列。
+- **访问权限** 商家
 
 ### 2. 请求参数
 
