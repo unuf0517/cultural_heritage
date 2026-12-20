@@ -14,7 +14,7 @@
 
 - 团队以 GitHub 仓库 `main` 分支为开发手册。开始开发前，先对照 `main` 上的需求、决策、模块规格和接口契约。已确认的设计变更同步更新相关规范、SQL 和 API，再提交到仓库供团队使用。
 - 需求以已确认的需求、决策及模块规格为准。字段、默认值、索引和约束以 [schema.sql](sql/schema.sql) 为准，种子数据见 [seed.sql](sql/seed.sql)。API 以 OpenAPI 为准。
-- 保持现有 Maven 三模块和两套 Vue 应用；Controller 调用 Service，业务和事务在 Service，SQL 在 Mapper。DTO/VO 与实体分离。
+- 保持现有 Maven 三模块。Controller 调用 Service，业务和事务在 Service，SQL 在 Mapper。DTO/VO 与实体分离。
 - 三端账号统一保存在 `sys_user`，通过 `role_id` 关联 `sys_role`。账号类型来自角色，登录和保护接口校验所属端、账号类型、权限与资源归属。
 - 禁止新增真实数据库凭据、JWT 密钥、AI API Key 及私有用户数据；禁止未经授权清空、重建或迁移真实数据库。
 - 保留 `schema.sql` 定义的物理外键。Service 在事务中校验被引用数据的状态、归属和业务约束，按外键规则处理删除。涉及设计和实现冲突时记录差异，并在对应任务处理。仅修改任务相关内容。
@@ -22,5 +22,5 @@
 ## 验证入口
 
 - 后端：在 cultural_heritage/ 执行 `mvn test`，集成测试使用隔离数据库。
-- 前端：分别在 admin_view/、user_view/ 执行 `npm ci`、`npm run lint`、`npm run build`。
+- 新前端工程创建后，按该工程的配置执行检查和构建。
 - 接口校验 OpenAPI、权限、参数与返回格式；DDL 在空测试库验证。

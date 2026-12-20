@@ -7,7 +7,7 @@
 | 后端 | Java 17、Spring Boot 4.1.1、Maven、MyBatis Starter 4.1.0 |
 | 数据库 | MySQL 8.0.16+、InnoDB、utf8mb4 |
 | 测试 | Spring Boot Test、H2，已有 Mapper 冒烟测试 |
-| 两个前端 | Vue 2.6、Vue CLI 5、TypeScript 4.5、Vue Router 3、Vuex 3 |
+| 前端 | 新工程待创建，技术栈以新工程配置为准 |
 | API | HTTP JSON，现有 context-path /api/v1、端口 9000；AI SSE |
 | 待引入 | JWT、密码哈希、验证码、文件上传、ECharts、DeepSeek 客户端 |
 
