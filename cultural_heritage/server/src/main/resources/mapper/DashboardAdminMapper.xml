@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.culturalheritage.mapper.DashboardAdminMapper">
+    <select id="countUsers" resultType="long">
+        SELECT COUNT(*) FROM sys_user WHERE is_deleted = 0
+    </select>
+    <select id="countProducts" resultType="long">
+        SELECT COUNT(*) FROM product WHERE is_deleted = 0
+    </select>
+    <select id="aggregatePaid" resultType="com.culturalheritage.mapper.projection.DailyAggregate">
+        SELECT DATE(paid_at) AS date, COUNT(*) AS order_count, SUM(paid_amount) AS paid_amount
+        FROM shop_order
+        WHERE paid_at IS NOT NULL AND paid_at &gt;= #{start} AND paid_at &lt; #{end}
+        GROUP BY DATE(paid_at)
+        ORDER BY DATE(paid_at)
+    </select>
+    <select id="aggregateRefunded" resultType="com.culturalheritage.mapper.projection.DailyAggregate">
+        SELECT DATE(refunded_at) AS date, SUM(refunded_amount) AS refunded_amount
+        FROM shop_order
+        WHERE refunded_at IS NOT NULL AND refunded_at &gt;= #{start} AND refunded_at &lt; #{end}
+          AND refunded_amount &gt; 0
+        GROUP BY DATE(refunded_at)
+        ORDER BY DATE(refunded_at)
+    </select>
+</mapper>

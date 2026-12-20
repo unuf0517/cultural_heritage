@@ -71,7 +71,7 @@ public class LoginService {
         challenges.limit("email-source:" + source, 20, 60);
         challenges.limit("email-address:" + email, 1, 60);
         AccountIdentity account = accounts.findByEmail(email);
-        if (!allowed(account, SessionArea.USER)) {
+        if (account == null || !account.isEnabled()) {
             return;
         }
         String code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
@@ -195,6 +195,20 @@ public class LoginService {
         sessions.revoke(sessions.read(header));
     }
 
+    /**
+     * 消费一次已发送到指定邮箱的验证码，供管理员修改联系方式时核验本人身份。
+     *
+     * @param email 当前账号邮箱
+     * @param code 邮件验证码
+     * @return 验证码是否正确且未过期
+     */
+    public boolean consumeEmailCode(String email, String code) {
+        if (email == null || code == null) {
+            return false;
+        }
+        return challenges.consume("email:" + email, code);
+    }
+
     private LoginVO login(AccountIdentity account, SessionArea area, Boolean remember) {
         if (!allowed(account, area)) {
             throw new AuthException(HttpStatus.UNAUTHORIZED, "账号无法登录");
@@ -207,7 +221,14 @@ public class LoginService {
         return result;
     }
 
-    private AccountIdentity requireAccount(String header, SessionArea area) {
+    /**
+     * 读取当前会话的账号，并按数据库中的最新角色校验所属端。
+     *
+     * @param header Bearer 请求头
+     * @param area 入口要求的登录端和角色
+     * @return 当前有效账号
+     */
+    public AccountIdentity requireAccount(String header, SessionArea area) {
         JwtSessions.Session session = sessions.read(header);
         AccountIdentity account = accounts.findById(session.userId());
         if (account == null || !account.isEnabled()) {
@@ -220,11 +241,43 @@ public class LoginService {
         return account;
     }
 
+    /**
+     * 校验当前管理员具备指定操作权限。
+     *
+     * @param header Bearer 请求头
+     * @param permission 权限码；为空时只要求有效管理员身份
+     * @return 当前管理员账号
+     */
+    public AccountIdentity requireAdmin(String header, String permission) {
+        AccountIdentity account = requireAccount(header, SessionArea.ADMIN);
+        if (permission != null && !hasPermission(account, permission)) {
+            throw new AuthException(HttpStatus.FORBIDDEN, "当前账号没有此操作权限");
+        }
+        return account;
+    }
+
+    /**
+     * 判断指定账号的当前角色是否具有权限码。
+     *
+     * @param account 当前账号
+     * @param permission 权限码
+     * @return 是否具有权限
+     */
+    public boolean hasPermission(AccountIdentity account, String permission) {
+        return permission == null || accounts.findPermissionCodes(account.getRoleId()).contains(permission);
+    }
+
     private static boolean allowed(AccountIdentity account, SessionArea area) {
         return account != null && account.isEnabled() && area.allows(account.getAccountType());
     }
 
-    private static UserVO toUser(AccountIdentity account) {
+    /**
+     * 将数据库账号转换为接口账号视图。
+     *
+     * @param account 数据库账号及当前角色信息
+     * @return 账号视图
+     */
+    public static UserVO toUser(AccountIdentity account) {
         UserVO result = new UserVO();
         result.setId(account.getId().toString());
         result.setRoleId(account.getRoleId().toString());

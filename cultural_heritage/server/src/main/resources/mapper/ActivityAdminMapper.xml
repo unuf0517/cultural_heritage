@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.culturalheritage.mapper.ActivityAdminMapper">
+    <sql id="activityColumns">
+        a.id, a.title, a.activity_type, a.cover_url, a.start_at, a.end_at, a.location,
+        a.description, a.status, a.is_deleted, a.created_at, a.updated_at
+    </sql>
+    <sql id="activityFilters">
+        a.is_deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND a.title LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <if test="activityType != null">AND a.activity_type = #{activityType}</if>
+        <if test="status != null">AND a.status = #{status}</if>
+    </sql>
+    <select id="findActivities" resultType="com.culturalheritage.entity.Activity">
+        SELECT <include refid="activityColumns"/> FROM activity a
+        <where><include refid="activityFilters"/></where>
+        ORDER BY a.start_at DESC, a.id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    <select id="countActivities" resultType="long">
+        SELECT COUNT(*) FROM activity a
+        <where><include refid="activityFilters"/></where>
+    </select>
+    <select id="findActivityById" resultType="com.culturalheritage.entity.Activity">
+        SELECT <include refid="activityColumns"/> FROM activity a
+        WHERE a.id = #{id} AND a.is_deleted = 0
+    </select>
+    <insert id="insertActivity" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO activity (title, activity_type, cover_url, start_at, end_at, location, description,
+                              status, is_deleted)
+        VALUES (#{title}, #{activityType}, #{coverUrl}, #{startAt}, #{endAt}, #{location}, #{description},
+                #{status}, #{isDeleted})
+    </insert>
+    <update id="updateActivity">
+        UPDATE activity
+        SET title = #{title}, activity_type = #{activityType}, cover_url = #{coverUrl},
+            start_at = #{startAt}, end_at = #{endAt}, location = #{location}, description = #{description}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+    <update id="updateActivityStatus">
+        UPDATE activity SET status = #{status}
+        WHERE id = #{id} AND status = #{oldStatus} AND is_deleted = 0
+    </update>
+    <update id="softDeleteActivity">
+        UPDATE activity SET is_deleted = 1 WHERE id = #{id} AND is_deleted = 0
+    </update>
+    <select id="findRegistrations" resultType="com.culturalheritage.entity.ActivityRegistration">
+        SELECT id, activity_id, user_id, contact_name, contact_phone, review_status,
+               checked_in_at, created_at, updated_at
+        FROM activity_registration
+        WHERE activity_id = #{activityId}
+        <if test="reviewStatus != null">AND review_status = #{reviewStatus}</if>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    <select id="countRegistrations" resultType="long">
+        SELECT COUNT(*) FROM activity_registration
+        WHERE activity_id = #{activityId}
+        <if test="reviewStatus != null">AND review_status = #{reviewStatus}</if>
+    </select>
+    <select id="findRegistrationById" resultType="com.culturalheritage.entity.ActivityRegistration">
+        SELECT id, activity_id, user_id, contact_name, contact_phone, review_status,
+               checked_in_at, created_at, updated_at
+        FROM activity_registration WHERE id = #{id}
+    </select>
+    <select id="lockRegistrationById" resultType="com.culturalheritage.entity.ActivityRegistration">
+        SELECT id, activity_id, user_id, contact_name, contact_phone, review_status,
+               checked_in_at, created_at, updated_at
+        FROM activity_registration WHERE id = #{id} FOR UPDATE
+    </select>
+    <update id="reviewRegistration">
+        UPDATE activity_registration SET review_status = #{reviewStatus}
+        WHERE id = #{id} AND review_status = 0
+    </update>
+    <update id="checkInRegistration">
+        UPDATE activity_registration SET checked_in_at = #{checkedInAt}
+        WHERE id = #{id} AND review_status = 1 AND checked_in_at IS NULL
+    </update>
+</mapper>

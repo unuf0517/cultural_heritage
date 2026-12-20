@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.culturalheritage.mapper.ReviewAdminMapper">
+    <sql id="reviewColumns">
+        pr.id, pr.order_item_id, pr.rating, pr.content, pr.is_deleted, pr.created_at,
+        o.order_no, oi.product_id
+    </sql>
+    <sql id="reviewFrom">
+        FROM product_review pr
+        JOIN order_item oi ON oi.id = pr.order_item_id
+        JOIN shop_order o ON o.id = oi.order_id
+    </sql>
+    <sql id="reviewFilters">
+        pr.is_deleted = 0
+        <if test="orderNo != null and orderNo != ''">
+            AND o.order_no LIKE CONCAT('%', #{orderNo}, '%')
+        </if>
+        <if test="rating != null">AND pr.rating = #{rating}</if>
+    </sql>
+    <select id="findReviews" resultType="com.culturalheritage.mapper.projection.ReviewRecord">
+        SELECT <include refid="reviewColumns"/> <include refid="reviewFrom"/>
+        <where><include refid="reviewFilters"/></where>
+        ORDER BY pr.created_at DESC, pr.id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    <select id="countReviews" resultType="long">
+        SELECT COUNT(*) <include refid="reviewFrom"/>
+        <where><include refid="reviewFilters"/></where>
+    </select>
+    <select id="findReviewById" resultType="com.culturalheritage.mapper.projection.ReviewRecord">
+        SELECT <include refid="reviewColumns"/> <include refid="reviewFrom"/>
+        WHERE pr.id = #{id} AND pr.is_deleted = 0
+    </select>
+    <update id="softDeleteReview">
+        UPDATE product_review SET is_deleted = 1 WHERE id = #{id} AND is_deleted = 0
+    </update>
+</mapper>

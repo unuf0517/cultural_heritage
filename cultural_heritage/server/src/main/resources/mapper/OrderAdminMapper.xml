@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.culturalheritage.mapper.OrderAdminMapper">
+    <sql id="displayStatus">
+        CASE
+            WHEN las.id IS NOT NULL THEN las.service_type * 3 + las.review_status + 2
+            WHEN NOT EXISTS (
+                SELECT 1 FROM order_item oi2
+                LEFT JOIN product_review pr2 ON pr2.order_item_id = oi2.id
+                WHERE oi2.order_id = o.id AND pr2.id IS NULL
+            ) THEN 11
+            ELSE o.status
+        END
+    </sql>
+    <sql id="orderFrom">
+        FROM shop_order o
+        LEFT JOIN after_sale las ON las.id = (
+            SELECT a2.id FROM after_sale a2 WHERE a2.order_id = o.id
+            ORDER BY a2.created_at DESC, a2.id DESC LIMIT 1
+        )
+    </sql>
+    <sql id="orderColumns">
+        o.id, o.order_no, o.buyer_id, o.merchant_id, o.status, o.total_amount, o.paid_amount,
+        o.refunded_amount, o.payment_method, o.recipient, o.recipient_phone, o.recipient_address,
+        o.remark, o.logistics_no, o.paid_at, o.shipped_at, o.completed_at, o.closed_at,
+        o.refunded_at, o.created_at, o.updated_at, <include refid="displayStatus"/> AS display_status
+    </sql>
+    <sql id="orderFilters">
+        <if test="orderNo != null and orderNo != ''">
+            AND o.order_no LIKE CONCAT('%', #{orderNo}, '%')
+        </if>
+        <if test="status != null">
+            AND (<include refid="displayStatus"/>) = #{status}
+        </if>
+    </sql>
+    <select id="findOrders" resultType="com.culturalheritage.mapper.projection.OrderRecord">
+        SELECT <include refid="orderColumns"/>
+        <include refid="orderFrom"/>
+        <where><include refid="orderFilters"/></where>
+        ORDER BY o.created_at DESC, o.id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    <select id="countOrders" resultType="long">
+        SELECT COUNT(*) <include refid="orderFrom"/>
+        <where><include refid="orderFilters"/></where>
+    </select>
+    <select id="findOrderById" resultType="com.culturalheritage.mapper.projection.OrderRecord">
+        SELECT <include refid="orderColumns"/>
+        <include refid="orderFrom"/>
+        WHERE o.id = #{id}
+    </select>
+    <select id="lockOrderById" resultType="com.culturalheritage.mapper.projection.OrderRecord">
+        SELECT id, order_no, buyer_id, merchant_id, status, total_amount, paid_amount,
+               refunded_amount, payment_method, recipient, recipient_phone, recipient_address,
+               remark, logistics_no, paid_at, shipped_at, completed_at, closed_at,
+               refunded_at, created_at, updated_at
+        FROM shop_order WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="findOrderItemsByOrderIds" resultType="com.culturalheritage.mapper.projection.OrderItemRecord">
+        SELECT oi.id, oi.order_id, oi.product_id, oi.product_title, oi.product_cover,
+               oi.unit_price, oi.quantity,
+               CASE WHEN pr.id IS NULL THEN 0 ELSE 1 END AS reviewed
+        FROM order_item oi
+        LEFT JOIN product_review pr ON pr.order_item_id = oi.id
+        WHERE oi.order_id IN
+        <foreach collection="orderIds" item="orderId" open="(" separator="," close=")">#{orderId}</foreach>
+        ORDER BY oi.order_id, oi.id
+    </select>
+    <update id="updateOrderShip">
+        UPDATE shop_order
+        SET status = 2, logistics_no = #{logisticsNo}, shipped_at = #{shippedAt}
+        WHERE id = #{id} AND status = 1
+    </update>
+    <update id="markOrderRefunded">
+        UPDATE shop_order
+        SET refunded_amount = paid_amount, refunded_at = #{refundedAt}
+        WHERE id = #{id} AND paid_at IS NOT NULL AND paid_amount &gt; 0
+    </update>
+    <sql id="afterSaleColumns">
+        id, order_id, service_type, reason, evidence_urls, review_status, reviewer_id,
+        reviewed_at, reject_reason, reject_evidence_urls, exchange_logistics_no, resolved_at, created_at
+    </sql>
+    <select id="findAfterSalesByOrderIds" resultType="com.culturalheritage.entity.AfterSale">
+        SELECT <include refid="afterSaleColumns"/> FROM after_sale
+        WHERE order_id IN
+        <foreach collection="orderIds" item="orderId" open="(" separator="," close=")">#{orderId}</foreach>
+        ORDER BY order_id, created_at DESC, id DESC
+    </select>
+    <select id="findAfterSaleById" resultType="com.culturalheritage.entity.AfterSale">
+        SELECT <include refid="afterSaleColumns"/> FROM after_sale WHERE id = #{id}
+    </select>
+    <select id="lockAfterSaleById" resultType="com.culturalheritage.entity.AfterSale">
+        SELECT <include refid="afterSaleColumns"/> FROM after_sale WHERE id = #{id} FOR UPDATE
+    </select>
+    <update id="reviewAfterSale">
+        UPDATE after_sale
+        SET review_status = #{reviewStatus}, reviewer_id = #{reviewerId}, reviewed_at = #{reviewedAt},
+            reject_reason = #{rejectReason}, reject_evidence_urls = #{rejectEvidenceUrls}
+        WHERE id = #{id} AND review_status = 0
+    </update>
+    <update id="resolveAfterSaleExchange">
+        UPDATE after_sale
+        SET exchange_logistics_no = #{exchangeLogisticsNo}, resolved_at = #{resolvedAt}
+        WHERE id = #{id} AND service_type = 2 AND review_status = 1 AND resolved_at IS NULL
+    </update>
+    <update id="resolveAfterSaleRefund">
+        UPDATE after_sale SET resolved_at = #{resolvedAt}
+        WHERE id = #{id} AND service_type = 1 AND review_status = 1 AND resolved_at IS NULL
+    </update>
+</mapper>

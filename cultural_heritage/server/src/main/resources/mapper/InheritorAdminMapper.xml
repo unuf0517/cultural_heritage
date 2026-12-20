@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.culturalheritage.mapper.InheritorAdminMapper">
+    <sql id="inheritorColumns">
+        i.id, i.name, i.title, i.region, i.avatar_url, i.introduction,
+        i.is_deleted, i.created_at, i.updated_at
+    </sql>
+    <sql id="inheritorFilters">
+        i.is_deleted = 0
+        <if test="name != null and name != ''">AND i.name LIKE CONCAT('%', #{name}, '%')</if>
+        <if test="title != null and title != ''">AND i.title LIKE CONCAT('%', #{title}, '%')</if>
+        <if test="region != null and region != ''">AND i.region LIKE CONCAT('%', #{region}, '%')</if>
+    </sql>
+    <select id="findInheritors" resultType="com.culturalheritage.entity.Inheritor">
+        SELECT <include refid="inheritorColumns"/> FROM inheritor i
+        <where><include refid="inheritorFilters"/></where>
+        ORDER BY i.id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    <select id="countInheritors" resultType="long">
+        SELECT COUNT(*) FROM inheritor i
+        <where><include refid="inheritorFilters"/></where>
+    </select>
+    <select id="findInheritorById" resultType="com.culturalheritage.entity.Inheritor">
+        SELECT <include refid="inheritorColumns"/> FROM inheritor i
+        WHERE i.id = #{id} AND i.is_deleted = 0
+    </select>
+    <select id="findInheritorsByWorkId" resultType="com.culturalheritage.entity.Inheritor">
+        SELECT <include refid="inheritorColumns"/> FROM inheritor i
+        JOIN inheritor_work iw ON iw.inheritor_id = i.id
+        WHERE i.is_deleted = 0 AND iw.work_id = #{workId}
+        ORDER BY i.id
+    </select>
+    <insert id="insertInheritor" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO inheritor (name, title, region, avatar_url, introduction, is_deleted)
+        VALUES (#{name}, #{title}, #{region}, #{avatarUrl}, #{introduction}, #{isDeleted})
+    </insert>
+    <update id="updateInheritor">
+        UPDATE inheritor
+        SET name = #{name}, title = #{title}, region = #{region},
+            avatar_url = #{avatarUrl}, introduction = #{introduction}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+    <update id="softDeleteInheritor">
+        UPDATE inheritor SET is_deleted = 1 WHERE id = #{id} AND is_deleted = 0
+    </update>
+    <select id="findWorkIdsByInheritorIds" resultType="long">
+        SELECT DISTINCT work_id FROM inheritor_work
+        WHERE inheritor_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY work_id
+    </select>
+    <delete id="deleteLinksByInheritorIds">
+        DELETE FROM inheritor_work WHERE inheritor_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+    <insert id="insertLinks">
+        INSERT INTO inheritor_work (inheritor_id, work_id) VALUES
+        <foreach collection="workIds" item="workId" separator=",">(#{inheritorId}, #{workId})</foreach>
+    </insert>
+</mapper>

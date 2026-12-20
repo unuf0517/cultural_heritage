@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.culturalheritage.mapper.CourseAdminMapper">
+    <sql id="courseColumns">
+        c.id, c.title, c.difficulty, c.cover_url, c.introduction, c.status, c.created_by,
+        c.is_deleted, c.created_at, c.updated_at,
+        (SELECT COUNT(*) FROM course_chapter cc WHERE cc.course_id = c.id AND cc.is_deleted = 0) AS chapter_count
+    </sql>
+    <sql id="courseFilters">
+        c.is_deleted = 0
+        <if test="keyword != null and keyword != ''">AND c.title LIKE CONCAT('%', #{keyword}, '%')</if>
+        <if test="difficulty != null">AND c.difficulty = #{difficulty}</if>
+        <if test="status != null">AND c.status = #{status}</if>
+    </sql>
+    <select id="findCourses" resultType="com.culturalheritage.mapper.projection.CourseRecord">
+        SELECT <include refid="courseColumns"/> FROM course c
+        <where><include refid="courseFilters"/></where>
+        ORDER BY c.created_at DESC, c.id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    <select id="countCourses" resultType="long">
+        SELECT COUNT(*) FROM course c
+        <where><include refid="courseFilters"/></where>
+    </select>
+    <select id="findCourseById" resultType="com.culturalheritage.mapper.projection.CourseRecord">
+        SELECT <include refid="courseColumns"/> FROM course c
+        WHERE c.id = #{id} AND c.is_deleted = 0
+    </select>
+    <insert id="insertCourse" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO course (title, difficulty, cover_url, introduction, status, created_by, is_deleted)
+        VALUES (#{title}, #{difficulty}, #{coverUrl}, #{introduction}, #{status}, #{createdBy}, #{isDeleted})
+    </insert>
+    <update id="updateCourse">
+        UPDATE course
+        SET title = #{title}, difficulty = #{difficulty}, cover_url = #{coverUrl}, introduction = #{introduction}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+    <update id="updateCourseStatus">
+        UPDATE course SET status = #{status} WHERE id = #{id} AND is_deleted = 0
+    </update>
+    <update id="softDeleteCourse">
+        UPDATE course SET is_deleted = 1 WHERE id = #{id} AND is_deleted = 0
+    </update>
+    <sql id="chapterColumns">
+        id, course_id, title, sort_order, content, video_url, is_deleted, created_at, updated_at
+    </sql>
+    <select id="findChapters" resultType="com.culturalheritage.entity.CourseChapter">
+        SELECT <include refid="chapterColumns"/> FROM course_chapter
+        WHERE course_id = #{courseId} AND is_deleted = 0
+        ORDER BY sort_order, id
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    <select id="findAllChapters" resultType="com.culturalheritage.entity.CourseChapter">
+        SELECT <include refid="chapterColumns"/> FROM course_chapter
+        WHERE course_id = #{courseId} AND is_deleted = 0
+        ORDER BY sort_order, id
+    </select>
+    <select id="countChapters" resultType="long">
+        SELECT COUNT(*) FROM course_chapter WHERE course_id = #{courseId} AND is_deleted = 0
+    </select>
+    <select id="findChapter" resultType="com.culturalheritage.entity.CourseChapter">
+        SELECT <include refid="chapterColumns"/> FROM course_chapter
+        WHERE course_id = #{courseId} AND id = #{chapterId} AND is_deleted = 0
+    </select>
+    <insert id="insertChapter" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO course_chapter (course_id, title, sort_order, content, video_url, is_deleted)
+        VALUES (#{courseId}, #{title}, #{sortOrder}, #{content}, #{videoUrl}, #{isDeleted})
+    </insert>
+    <update id="updateChapter">
+        UPDATE course_chapter
+        SET title = #{title}, sort_order = #{sortOrder}, content = #{content}, video_url = #{videoUrl}
+        WHERE course_id = #{courseId} AND id = #{id} AND is_deleted = 0
+    </update>
+    <update id="softDeleteChapter">
+        UPDATE course_chapter SET is_deleted = 1
+        WHERE course_id = #{courseId} AND id = #{chapterId} AND is_deleted = 0
+    </update>
+</mapper>

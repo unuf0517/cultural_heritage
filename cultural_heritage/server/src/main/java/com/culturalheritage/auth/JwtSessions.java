@@ -31,7 +31,7 @@ public class JwtSessions {
     private final String encodedKey;
     private final long normalLifetime;
     private final long rememberedLifetime;
-    private final ConcurrentMap<String, Instant> active = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, ActiveSession> active = new ConcurrentHashMap<>();
 
     public JwtSessions(@Value("${heritage.auth.jwt-secret}") String encodedKey,
                        @Value("${heritage.auth.jwt-seconds}") long normalLifetime,
@@ -46,7 +46,7 @@ public class JwtSessions {
 
     public synchronized IssuedToken issue(long userId, SessionArea area, boolean remember) {
         Instant now = Instant.now();
-        active.entrySet().removeIf(item -> !item.getValue().isAfter(now));
+        active.entrySet().removeIf(item -> !item.getValue().expires().isAfter(now));
         if (active.size() >= MAX_SESSIONS) {
             throw new AuthException(HttpStatus.SERVICE_UNAVAILABLE, "当前登录人数较多，请稍后重试");
         }
@@ -62,7 +62,7 @@ public class JwtSessions {
         } catch (JOSEException exception) {
             throw unavailable();
         }
-        active.put(sessionId, expires);
+        active.put(sessionId, new ActiveSession(userId, expires));
         return new IssuedToken(jwt.serialize(), (int) seconds);
     }
 
@@ -85,11 +85,13 @@ public class JwtSessions {
             if (!ISSUER.equals(claims.getIssuer()) || expiry == null || !expiry.toInstant().isAfter(now)
                     || claims.getIssueTime() == null || claims.getIssueTime().toInstant().isAfter(now)
                     || audience.size() != 1 || !Set.of("user", "admin").contains(audience.get(0))
-                    || id == null || !active.containsKey(id)) {
+                    || id == null) {
                 throw invalid();
             }
             long userId = Long.parseLong(claims.getSubject());
-            if (userId <= 0) {
+            ActiveSession registered = active.get(id);
+            if (userId <= 0 || registered == null || registered.userId() != userId
+                    || !registered.expires().isAfter(now)) {
                 throw invalid();
             }
             return new Session(userId, audience.get(0), id);
@@ -100,6 +102,15 @@ public class JwtSessions {
 
     public void revoke(Session session) {
         active.remove(session.id());
+    }
+
+    /**
+     * 注销指定账号的所有有效会话，用于改密或封禁账号。
+     *
+     * @param userId 账号 ID
+     */
+    public void revokeUser(long userId) {
+        active.entrySet().removeIf(item -> item.getValue().userId() == userId);
     }
 
     private byte[] key() {
@@ -124,4 +135,5 @@ public class JwtSessions {
 
     public record IssuedToken(String token, int expiresIn) {}
     public record Session(long userId, String audience, String id) {}
+    private record ActiveSession(long userId, Instant expires) {}
 }

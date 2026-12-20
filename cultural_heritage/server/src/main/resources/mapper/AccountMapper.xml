@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.culturalheritage.mapper.AccountMapper">
-    <sql id="account">
-        SELECT u.id, u.role_id, u.username, u.password_hash, u.nickname, u.real_name,
-               u.avatar_url, u.email, u.phone, u.gender, u.status, u.is_deleted,
-               u.created_at, u.updated_at, r.account_type, r.status AS role_status
-        FROM sys_user u JOIN sys_role r ON r.id = u.role_id
+    <sql id="accountColumns">
+        u.id, u.role_id, u.username, u.password_hash, u.nickname, u.real_name,
+        u.avatar_url, u.email, u.phone, u.gender, u.status, u.is_deleted,
+        u.created_at, u.updated_at, r.account_type, r.status AS role_status
     </sql>
+    <sql id="accountFrom">FROM sys_user u JOIN sys_role r ON r.id = u.role_id</sql>
+    <sql id="account">SELECT <include refid="com.culturalheritage.mapper.AccountMapper.accountColumns"/>
+        <include refid="com.culturalheritage.mapper.AccountMapper.accountFrom"/></sql>
     <select id="findByEmail" resultType="com.culturalheritage.auth.AccountIdentity">
         <include refid="account"/> WHERE u.email = #{email}
     </select>
@@ -16,11 +18,25 @@
     <select id="findById" resultType="com.culturalheritage.auth.AccountIdentity">
         <include refid="account"/> WHERE u.id = #{id}
     </select>
+    <select id="findByIdForUpdate" resultType="com.culturalheritage.auth.AccountIdentity">
+        <include refid="account"/> WHERE u.id = #{id} FOR UPDATE
+    </select>
+    <select id="findByIds" resultType="com.culturalheritage.auth.AccountIdentity">
+        <include refid="account"/>
+        WHERE u.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
     <select id="findEnabledMenus" resultType="com.culturalheritage.vo.MenuVO">
         SELECT m.id, m.parent_id, m.menu_code, m.name, m.menu_type, m.route_path,
                m.permission_code, m.sort_order, m.status
         FROM sys_menu m JOIN sys_role_menu rm ON rm.menu_id = m.id
         WHERE rm.role_id = #{roleId} AND m.status = 1
         ORDER BY m.sort_order, m.id
+    </select>
+    <select id="findPermissionCodes" resultType="string">
+        SELECT DISTINCT m.permission_code
+        FROM sys_menu m JOIN sys_role_menu rm ON rm.menu_id = m.id
+        WHERE rm.role_id = #{roleId} AND m.status = 1
+          AND m.permission_code IS NOT NULL AND m.permission_code &lt;&gt; ''
     </select>
 </mapper>

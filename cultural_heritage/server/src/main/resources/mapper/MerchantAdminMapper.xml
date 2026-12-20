@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.culturalheritage.mapper.MerchantAdminMapper">
+    <sql id="applicationFilters">
+        <if test="certificationName != null and certificationName != ''">
+            AND ma.certification_name LIKE CONCAT('%', #{certificationName}, '%')
+        </if>
+        <if test="contactPhone != null and contactPhone != ''">
+            AND ma.contact_phone LIKE CONCAT('%', #{contactPhone}, '%')
+        </if>
+        <if test="status != null">AND ma.status = #{status}</if>
+    </sql>
+    <sql id="merchantFilters">
+        AND r.account_type = 3 AND u.is_deleted = 0
+        <if test="username != null and username != ''">
+            AND u.username LIKE CONCAT('%', #{username}, '%')
+        </if>
+        <if test="email != null and email != ''">
+            AND u.email LIKE CONCAT('%', #{email}, '%')
+        </if>
+        <if test="realName != null and realName != ''">
+            AND u.real_name LIKE CONCAT('%', #{realName}, '%')
+        </if>
+        <if test="status != null">AND u.status = #{status}</if>
+    </sql>
+    <sql id="certificationName">
+        (SELECT ma.certification_name FROM merchant_application ma
+         WHERE ma.user_id = u.id AND ma.status = 1
+         ORDER BY ma.reviewed_at DESC, ma.id DESC LIMIT 1) AS certification_name
+    </sql>
+
+    <select id="findApplications" resultType="com.culturalheritage.entity.MerchantApplication">
+        SELECT ma.id, ma.user_id, ma.certification_name, ma.contact_name, ma.contact_phone,
+               ma.description, ma.credential_urls, ma.status, ma.reviewer_id, ma.reviewed_at,
+               ma.reject_reason, ma.created_at
+        FROM merchant_application ma
+        <where><include refid="applicationFilters"/></where>
+        ORDER BY ma.created_at DESC, ma.id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    <select id="countApplications" resultType="long">
+        SELECT COUNT(*) FROM merchant_application ma
+        <where><include refid="applicationFilters"/></where>
+    </select>
+    <select id="findApplicationById" resultType="com.culturalheritage.entity.MerchantApplication">
+        SELECT id, user_id, certification_name, contact_name, contact_phone, description,
+               credential_urls, status, reviewer_id, reviewed_at, reject_reason, created_at
+        FROM merchant_application WHERE id = #{id}
+    </select>
+    <select id="lockApplicationById" resultType="com.culturalheritage.entity.MerchantApplication">
+        SELECT id, user_id, certification_name, contact_name, contact_phone, description,
+               credential_urls, status, reviewer_id, reviewed_at, reject_reason, created_at
+        FROM merchant_application WHERE id = #{id} FOR UPDATE
+    </select>
+    <update id="updateApplicationReview">
+        UPDATE merchant_application
+        SET status = #{status}, reviewer_id = #{reviewerId}, reviewed_at = #{reviewedAt},
+            reject_reason = #{rejectReason}
+        WHERE id = #{id} AND status = 0
+    </update>
+
+    <select id="findMerchants" resultType="com.culturalheritage.mapper.projection.MerchantRecord">
+        SELECT <include refid="com.culturalheritage.mapper.AccountMapper.accountColumns"/>,
+               <include refid="certificationName"/>
+        <include refid="com.culturalheritage.mapper.AccountMapper.accountFrom"/>
+        <where><include refid="merchantFilters"/></where>
+        ORDER BY u.id
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    <select id="countMerchants" resultType="long">
+        SELECT COUNT(*)
+        <include refid="com.culturalheritage.mapper.AccountMapper.accountFrom"/>
+        <where><include refid="merchantFilters"/></where>
+    </select>
+    <select id="findMerchantById" resultType="com.culturalheritage.mapper.projection.MerchantRecord">
+        SELECT <include refid="com.culturalheritage.mapper.AccountMapper.accountColumns"/>,
+               <include refid="certificationName"/>
+        <include refid="com.culturalheritage.mapper.AccountMapper.accountFrom"/>
+        WHERE u.id = #{id} AND r.account_type = 3 AND u.is_deleted = 0
+    </select>
+</mapper>

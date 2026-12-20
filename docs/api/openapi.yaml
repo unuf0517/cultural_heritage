@@ -7,7 +7,7 @@ paths:
     post:
       tags: ["Auth"]
       summary: "发送邮箱验证码"
-      description: "向可登录的用户端账号发送 5 分钟有效的登录验证码。响应统一返回受理结果。频繁发送返回 429。"
+      description: "向启用账号的邮箱发送 5 分钟有效的验证码。普通用户和商家用于登录，管理员仅用于本人联系方式修改时的身份核验；响应统一返回受理结果，频繁发送返回 429。"
       operationId: "postAuthCodes"
       security: []
       responses:

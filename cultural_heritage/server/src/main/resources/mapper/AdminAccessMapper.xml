@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.culturalheritage.mapper.AdminAccessMapper">
+    <sql id="roleFilters">
+        <if test="name != null and name != ''">
+            AND r.name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        <if test="status != null">
+            AND r.status = #{status}
+        </if>
+    </sql>
+    <sql id="userFilters">
+        <if test="username != null and username != ''">
+            AND u.username LIKE CONCAT('%', #{username}, '%')
+        </if>
+        <if test="email != null and email != ''">
+            AND u.email LIKE CONCAT('%', #{email}, '%')
+        </if>
+        <if test="accountType != null">
+            AND r.account_type = #{accountType}
+        </if>
+        <if test="status != null">
+            AND u.status = #{status}
+        </if>
+    </sql>
+
+    <select id="findAllMenus" resultType="com.culturalheritage.entity.SysMenu">
+        SELECT id, parent_id, menu_code, name, menu_type, route_path, permission_code, sort_order, status
+        FROM sys_menu
+        ORDER BY sort_order, id
+    </select>
+    <select id="findMenuIdsByRoleId" resultType="long">
+        SELECT menu_id FROM sys_role_menu WHERE role_id = #{roleId} ORDER BY menu_id
+    </select>
+    <select id="findExistingMenuIds" resultType="long">
+        SELECT id FROM sys_menu WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+    <select id="findPermissionCodesByMenuIds" resultType="string">
+        SELECT DISTINCT permission_code FROM sys_menu
+        WHERE permission_code IS NOT NULL AND permission_code &lt;&gt; '' AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="findRoles" resultType="com.culturalheritage.entity.SysRole">
+        SELECT r.id, r.role_code, r.name, r.account_type, r.status, r.created_at, r.updated_at
+        FROM sys_role r
+        <where><include refid="roleFilters"/></where>
+        ORDER BY r.id
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    <select id="countRoles" resultType="long">
+        SELECT COUNT(*) FROM sys_role r
+        <where><include refid="roleFilters"/></where>
+    </select>
+    <select id="findRoleById" resultType="com.culturalheritage.entity.SysRole">
+        SELECT id, role_code, name, account_type, status, created_at, updated_at
+        FROM sys_role WHERE id = #{id}
+    </select>
+    <select id="findRoleByCode" resultType="com.culturalheritage.entity.SysRole">
+        SELECT id, role_code, name, account_type, status, created_at, updated_at
+        FROM sys_role WHERE role_code = #{roleCode}
+    </select>
+    <select id="findRoleByIds" resultType="com.culturalheritage.entity.SysRole">
+        SELECT id, role_code, name, account_type, status, created_at, updated_at
+        FROM sys_role WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+    <insert id="insertRole" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO sys_role (role_code, name, account_type, status)
+        VALUES (#{roleCode}, #{name}, #{accountType}, #{status})
+    </insert>
+    <delete id="deleteRoleMenusByRoleIds">
+        DELETE FROM sys_role_menu WHERE role_id IN
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">#{roleId}</foreach>
+    </delete>
+    <insert id="insertRoleMenus">
+        INSERT INTO sys_role_menu (role_id, menu_id) VALUES
+        <foreach collection="menuIds" item="menuId" separator=",">(#{roleId}, #{menuId})</foreach>
+    </insert>
+
+    <select id="findUsers" resultType="com.culturalheritage.auth.AccountIdentity">
+        <include refid="com.culturalheritage.mapper.AccountMapper.account"/>
+        <where><include refid="userFilters"/></where>
+        ORDER BY u.id
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    <select id="countUsers" resultType="long">
+        SELECT COUNT(*)
+        <include refid="com.culturalheritage.mapper.AccountMapper.accountFrom"/>
+        <where><include refid="userFilters"/></where>
+    </select>
+    <select id="countByUsername" resultType="long">
+        SELECT COUNT(*) FROM sys_user
+        WHERE username = #{username}
+        <if test="excludeId != null">AND id &lt;&gt; #{excludeId}</if>
+    </select>
+    <select id="countByEmail" resultType="long">
+        SELECT COUNT(*) FROM sys_user
+        WHERE email = #{email}
+        <if test="excludeId != null">AND id &lt;&gt; #{excludeId}</if>
+    </select>
+    <select id="countByPhone" resultType="long">
+        SELECT COUNT(*) FROM sys_user
+        WHERE phone = #{phone}
+        <if test="excludeId != null">AND id &lt;&gt; #{excludeId}</if>
+    </select>
+    <insert id="insertUser" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO sys_user (role_id, username, password_hash, nickname, real_name, avatar_url,
+                              email, phone, gender, status, is_deleted)
+        VALUES (#{roleId}, #{username}, #{passwordHash}, #{nickname}, #{realName}, #{avatarUrl},
+                #{email}, #{phone}, #{gender}, #{status}, #{isDeleted})
+    </insert>
+    <update id="updateUserProfile">
+        UPDATE sys_user
+        <set>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="realName != null">real_name = #{realName},</if>
+            <if test="avatarUrl != null">avatar_url = #{avatarUrl},</if>
+            <if test="roleId != null">role_id = #{roleId},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="gender != null">gender = #{gender},</if>
+        </set>
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+    <update id="updateUserPassword">
+        UPDATE sys_user SET password_hash = #{passwordHash} WHERE id = #{id} AND is_deleted = 0
+    </update>
+    <update id="updateUserStatus">
+        UPDATE sys_user SET status = #{status} WHERE id = #{id} AND is_deleted = 0
+    </update>
+    <select id="findEnabledAdmins" resultType="com.culturalheritage.auth.AccountIdentity">
+        <include refid="com.culturalheritage.mapper.AccountMapper.account"/>
+        WHERE r.account_type = 1 AND r.status = 1
+          AND u.status = 1 AND u.is_deleted = 0
+        ORDER BY u.id
+    </select>
+</mapper>
