@@ -24,6 +24,6 @@ flowchart LR
 
 后端采用单体应用。common 放公共响应、异常、常量和共享工具；pojo 放 entity、dto、vo；server 放 controller、service、mapper、鉴权、配置和外部服务集成。Mapper XML 位于 server 的 resources/mapper/，现有配置开启下划线转驼峰。
 
-前端统一 HTTP 客户端、登录状态和鉴权。前台 sys_user 和后台 sys_admin 身份相互隔离，使用各自认证上下文。管理端按权限树渲染导航，后端独立校验操作权限。逻辑外键完整性由 Service 事务维护。文件及 AI 由后端控制，SSE 返回模型结果。
+前端统一 HTTP 客户端、登录状态和鉴权。三种身份共用 `sys_user`，通过 `role_id` 读取 `sys_role` 的账号类型。用户端和后台的认证上下文分别校验令牌所属端。管理端按权限树渲染导航，后端独立校验账号与角色状态、操作权限和资源归属。数据库外键保证引用完整，Service 在事务内维护业务约束。文件及 AI 由后端控制，SSE 返回模型结果。
 
 账号权限先开发；作品、活动、课程可并行；商品和地址先于购物车、订单、售后；看板依赖用户和交易数据；AI 依赖账号和模型配置。

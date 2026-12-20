@@ -1,0 +1,513 @@
+# 注册、登录与个人中心
+
+[接口目录与通用约定](README.md) · [OpenAPI](openapi.yaml)
+
+普通用户通过邮箱验证码登录。商家与管理员共用后台登录入口，按照账号类型和菜单权限访问各自功能。用户端令牌不能访问后台受保护接口。登录、改密和验证码请求中的凭证均不得写入日志。
+
+| 接口 | Method | Path | 访问范围 |
+| --- | --- | --- | --- |
+| [发送邮箱验证码](#发送邮箱验证码) | POST | `/api/v1/auth/codes` | 公开 |
+| [图形验证码](#图形验证码) | GET | `/api/v1/auth/captcha` | 公开 |
+| [注册](#注册) | POST | `/api/v1/auth/register` | 公开 |
+| [用户端验证码登录](#用户端验证码登录) | POST | `/api/v1/auth/login` | 公开 |
+| [商家与管理员登录](#商家与管理员登录) | POST | `/api/v1/admin/auth/login` | 公开 |
+| [退出登录](#退出登录) | POST | `/api/v1/auth/logout` | 三端登录账号 |
+| [本人资料](#本人资料) | GET | `/api/v1/app/profile` | 三端登录账号 |
+| [修改资料](#修改资料) | PUT | `/api/v1/app/profile` | 三端登录账号 |
+| [修改头像](#修改头像) | PUT | `/api/v1/app/profile/avatar` | 三端登录账号 |
+| [修改密码](#修改密码) | PUT | `/api/v1/app/profile/password` | 三端登录账号 |
+
+## 发送邮箱验证码
+
+### 1. 基本信息
+
+- **Path 请求地址** `/api/v1/auth/codes`
+- **Method 请求类型** `POST` · `application/json`
+- **接口描述** 按用途向邮箱发送验证码。注册、登录和资料核验的验证码分别校验，频繁发送返回 429。
+- **访问权限** 公开
+
+### 2. 请求参数
+
+请求模型 [`EmailCodeDTO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/dto/EmailCodeDTO.java)。
+
+| 请求名称 | 位置 | 类型 | 是否必须 | 说明与约束 |
+| --- | --- | --- | --- | --- |
+| `email` | Body | `string` | 是 | 邮箱地址，最多 128 个字符 |
+| `purpose` | Body | `string` | 是 | 验证码用途，register 注册，login 登录，profile 本人资料核验 |
+
+请求体示例
+
+```json
+{
+  "email": "reader@example.com",
+  "purpose": "login"
+}
+```
+
+### 3. 返回参数
+
+成功响应 `Result<Void>`。
+
+| 返回名称 | 类型 | 是否必须 | 可为 null | 说明 |
+| --- | --- | --- | --- | --- |
+| `code` | `integer` | 是 | 否 | 成功为 1 |
+| `msg` | `string` | 是 | 是 | 提示信息，成功时默认 null |
+| `data` | `null` | 是 | 是 | 无业务数据，固定为 null |
+
+成功示例
+
+```json
+{
+  "code": 1,
+  "msg": null,
+  "data": null
+}
+```
+
+## 图形验证码
+
+### 1. 基本信息
+
+- **Path 请求地址** `/api/v1/auth/captcha`
+- **Method 请求类型** `GET`
+- **接口描述** 生成一次后台登录挑战，返回图片和配套的验证码标识。
+- **访问权限** 公开
+
+### 2. 请求参数
+
+无请求参数。
+
+### 3. 返回参数
+
+成功响应 `Result<CaptchaVO>`。
+
+| 返回名称 | 类型 | 是否必须 | 可为 null | 说明 |
+| --- | --- | --- | --- | --- |
+| `code` | `integer` | 是 | 否 | 成功为 1 |
+| `msg` | `string` | 是 | 是 | 提示信息，成功时默认 null |
+| `data` | [`CaptchaVO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/vo/CaptchaVO.java) | 是 | 否 | 图形验证码 |
+| `data.captchaId` | `string` | 是 | 否 | 本次图形验证码标识 |
+| `data.image` | `string` | 是 | 否 | 验证码图片的 Base64 数据 URI |
+
+## 注册
+
+### 1. 基本信息
+
+- **Path 请求地址** `/api/v1/auth/register`
+- **Method 请求类型** `POST` · `application/json`
+- **接口描述** 校验用户名、邮箱和手机号唯一性，核对两次密码和邮箱验证码，按普通用户角色创建账号。
+- **访问权限** 公开
+
+### 2. 请求参数
+
+请求模型 [`RegisterDTO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/dto/RegisterDTO.java)。
+
+| 请求名称 | 位置 | 类型 | 是否必须 | 说明与约束 |
+| --- | --- | --- | --- | --- |
+| `username` | Body | `string` | 是 | 登录用户名，最多 50 个字符 |
+| `password` | Body | `string` | 是 | 登录密码，8 至 64 个字符 |
+| `confirmPassword` | Body | `string` | 是 | 再次输入密码，须与本次设置的密码一致，8 至 64 个字符 |
+| `email` | Body | `string` | 是 | 邮箱地址，最多 128 个字符 |
+| `phone` | Body | `string` | 是 | 手机号码，最多 20 个字符 |
+| `verificationCode` | Body | `string` | 是 | 邮箱验证码，最多 10 个字符 |
+
+请求体示例
+
+```json
+{
+  "username": "reader01",
+  "password": "Example2026!",
+  "confirmPassword": "Example2026!",
+  "email": "reader@example.com",
+  "phone": "13800000000",
+  "verificationCode": "032146"
+}
+```
+
+### 3. 返回参数
+
+成功响应 `Result<UserVO>`。
+
+| 返回名称 | 类型 | 是否必须 | 可为 null | 说明 |
+| --- | --- | --- | --- | --- |
+| `code` | `integer` | 是 | 否 | 成功为 1 |
+| `msg` | `string` | 是 | 是 | 提示信息，成功时默认 null |
+| `data` | [`UserVO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/vo/UserVO.java) | 是 | 否 | 账号资料 |
+| `data.id` | `string` | 是 | 否 | 账号 ID |
+| `data.username` | `string` | 是 | 否 | 登录用户名，最多 50 个字符 |
+| `data.roleId` | `string` | 是 | 否 | 角色 ID，取自角色表主键 |
+| `data.accountType` | `integer` | 是 | 否 | 账号类型，1 管理员，2 普通用户，3 商家 |
+| `data.status` | `integer` | 是 | 否 | 账号状态，-1 封禁，0 未激活，1 正常 |
+| `data.nickname` | `string` | 否 | 是 | 昵称，最多 50 个字符 |
+| `data.realName` | `string` | 否 | 是 | 真实姓名，最多 50 个字符 |
+| `data.avatarUrl` | `string` | 否 | 是 | 头像地址，最多 512 个字符 |
+| `data.email` | `string` | 否 | 是 | 邮箱地址，最多 128 个字符 |
+| `data.phone` | `string` | 否 | 是 | 手机号码，最多 20 个字符 |
+| `data.gender` | `integer` | 是 | 否 | 性别，0 未知，1 男，2 女 |
+| `data.createdAt` | `string (date-time)` | 是 | 否 | 创建时间，ISO 8601，含时区偏移 |
+| `data.updatedAt` | `string (date-time)` | 是 | 否 | 最近更新时间，ISO 8601，含时区偏移 |
+
+## 用户端验证码登录
+
+### 1. 基本信息
+
+- **Path 请求地址** `/api/v1/auth/login`
+- **Method 请求类型** `POST` · `application/json`
+- **接口描述** 核验邮箱和登录验证码，返回用户端令牌与账号资料。未激活或封禁账号禁止登录，用户端令牌不能调用后台受保护接口。
+- **访问权限** 公开
+
+### 2. 请求参数
+
+请求模型 [`UserLoginDTO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/dto/UserLoginDTO.java)。
+
+| 请求名称 | 位置 | 类型 | 是否必须 | 说明与约束 |
+| --- | --- | --- | --- | --- |
+| `email` | Body | `string` | 是 | 邮箱地址，最多 128 个字符 |
+| `code` | Body | `string` | 是 | 登录邮箱收到的验证码，最多 10 个字符 |
+| `rememberMe` | Body | `boolean` | 否 | 是否保持登录，默认 false |
+
+请求体示例
+
+```json
+{
+  "email": "reader@example.com",
+  "code": "032146",
+  "rememberMe": false
+}
+```
+
+### 3. 返回参数
+
+成功响应 `Result<LoginVO>`。
+
+| 返回名称 | 类型 | 是否必须 | 可为 null | 说明 |
+| --- | --- | --- | --- | --- |
+| `code` | `integer` | 是 | 否 | 成功为 1 |
+| `msg` | `string` | 是 | 是 | 提示信息，成功时默认 null |
+| `data` | [`LoginVO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/vo/LoginVO.java) | 是 | 否 | 登录凭证及账号资料 |
+| `data.token` | `string` | 是 | 否 | 登录令牌，用于 Bearer 认证 |
+| `data.expiresIn` | `integer` | 是 | 否 | 令牌有效期，单位为秒，≥ 1 |
+| `data.user` | [`UserVO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/vo/UserVO.java) | 是 | 否 | 当前账号资料 |
+| `data.user.id` | `string` | 是 | 否 | 账号 ID |
+| `data.user.username` | `string` | 是 | 否 | 登录用户名，最多 50 个字符 |
+| `data.user.roleId` | `string` | 是 | 否 | 角色 ID，取自角色表主键 |
+| `data.user.accountType` | `integer` | 是 | 否 | 账号类型，1 管理员，2 普通用户，3 商家 |
+| `data.user.status` | `integer` | 是 | 否 | 账号状态，-1 封禁，0 未激活，1 正常 |
+| `data.user.nickname` | `string` | 否 | 是 | 昵称，最多 50 个字符 |
+| `data.user.realName` | `string` | 否 | 是 | 真实姓名，最多 50 个字符 |
+| `data.user.avatarUrl` | `string` | 否 | 是 | 头像地址，最多 512 个字符 |
+| `data.user.email` | `string` | 否 | 是 | 邮箱地址，最多 128 个字符 |
+| `data.user.phone` | `string` | 否 | 是 | 手机号码，最多 20 个字符 |
+| `data.user.gender` | `integer` | 是 | 否 | 性别，0 未知，1 男，2 女 |
+| `data.user.createdAt` | `string (date-time)` | 是 | 否 | 创建时间，ISO 8601，含时区偏移 |
+| `data.user.updatedAt` | `string (date-time)` | 是 | 否 | 最近更新时间，ISO 8601，含时区偏移 |
+
+成功示例
+
+```json
+{
+  "code": 1,
+  "msg": null,
+  "data": {
+    "token": "example-access-token",
+    "expiresIn": 7200,
+    "user": {
+      "id": "9007199254740993",
+      "username": "reader01",
+      "accountType": 2,
+      "roleId": "16",
+      "gender": 0,
+      "status": 1,
+      "createdAt": "2026-11-18T09:00:00+08:00",
+      "updatedAt": "2026-11-18T09:00:00+08:00"
+    }
+  }
+}
+```
+
+## 商家与管理员登录
+
+### 1. 基本信息
+
+- **Path 请求地址** `/api/v1/admin/auth/login`
+- **Method 请求类型** `POST` · `application/json`
+- **接口描述** 商家与管理员共用此入口。核验密码、图形验证码和账号状态，只有启用的商家或管理员角色能获得后台令牌。
+- **访问权限** 公开
+
+### 2. 请求参数
+
+请求模型 [`AdminLoginDTO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/dto/AdminLoginDTO.java)。
+
+| 请求名称 | 位置 | 类型 | 是否必须 | 说明与约束 |
+| --- | --- | --- | --- | --- |
+| `username` | Body | `string` | 是 | 登录用户名，最多 50 个字符 |
+| `password` | Body | `string` | 是 | 登录密码，8 至 64 个字符 |
+| `captchaId` | Body | `string` | 是 | 本次图形验证码标识 |
+| `captchaCode` | Body | `string` | 是 | 图片中显示的验证码，最多 10 个字符 |
+| `rememberMe` | Body | `boolean` | 否 | 是否保持登录，默认 false |
+
+请求体示例
+
+```json
+{
+  "username": "shop01",
+  "password": "Example2026!",
+  "captchaId": "cap-demo",
+  "captchaCode": "X6T8",
+  "rememberMe": false
+}
+```
+
+### 3. 返回参数
+
+成功响应 `Result<LoginVO>`。
+
+| 返回名称 | 类型 | 是否必须 | 可为 null | 说明 |
+| --- | --- | --- | --- | --- |
+| `code` | `integer` | 是 | 否 | 成功为 1 |
+| `msg` | `string` | 是 | 是 | 提示信息，成功时默认 null |
+| `data` | [`LoginVO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/vo/LoginVO.java) | 是 | 否 | 登录凭证及账号资料 |
+| `data.token` | `string` | 是 | 否 | 登录令牌，用于 Bearer 认证 |
+| `data.expiresIn` | `integer` | 是 | 否 | 令牌有效期，单位为秒，≥ 1 |
+| `data.user` | [`UserVO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/vo/UserVO.java) | 是 | 否 | 当前账号资料 |
+| `data.user.id` | `string` | 是 | 否 | 账号 ID |
+| `data.user.username` | `string` | 是 | 否 | 登录用户名，最多 50 个字符 |
+| `data.user.roleId` | `string` | 是 | 否 | 角色 ID，取自角色表主键 |
+| `data.user.accountType` | `integer` | 是 | 否 | 账号类型，1 管理员，2 普通用户，3 商家 |
+| `data.user.status` | `integer` | 是 | 否 | 账号状态，-1 封禁，0 未激活，1 正常 |
+| `data.user.nickname` | `string` | 否 | 是 | 昵称，最多 50 个字符 |
+| `data.user.realName` | `string` | 否 | 是 | 真实姓名，最多 50 个字符 |
+| `data.user.avatarUrl` | `string` | 否 | 是 | 头像地址，最多 512 个字符 |
+| `data.user.email` | `string` | 否 | 是 | 邮箱地址，最多 128 个字符 |
+| `data.user.phone` | `string` | 否 | 是 | 手机号码，最多 20 个字符 |
+| `data.user.gender` | `integer` | 是 | 否 | 性别，0 未知，1 男，2 女 |
+| `data.user.createdAt` | `string (date-time)` | 是 | 否 | 创建时间，ISO 8601，含时区偏移 |
+| `data.user.updatedAt` | `string (date-time)` | 是 | 否 | 最近更新时间，ISO 8601，含时区偏移 |
+
+## 退出登录
+
+### 1. 基本信息
+
+- **Path 请求地址** `/api/v1/auth/logout`
+- **Method 请求类型** `POST`
+- **接口描述** 注销当前令牌，退出后使用该令牌访问受保护资源返回 401。
+- **访问权限** 三端登录账号
+
+### 2. 请求参数
+
+| 请求名称 | 位置 | 类型 | 是否必须 | 说明与约束 |
+| --- | --- | --- | --- | --- |
+| `Authorization` | Header | `string` | 是 | `Bearer <JWT>` |
+
+### 3. 返回参数
+
+成功响应 `Result<Void>`。
+
+| 返回名称 | 类型 | 是否必须 | 可为 null | 说明 |
+| --- | --- | --- | --- | --- |
+| `code` | `integer` | 是 | 否 | 成功为 1 |
+| `msg` | `string` | 是 | 是 | 提示信息，成功时默认 null |
+| `data` | `null` | 是 | 是 | 无业务数据，固定为 null |
+
+成功示例
+
+```json
+{
+  "code": 1,
+  "msg": null,
+  "data": null
+}
+```
+
+## 本人资料
+
+### 1. 基本信息
+
+- **Path 请求地址** `/api/v1/app/profile`
+- **Method 请求类型** `GET`
+- **接口描述** 按当前登录账号返回个人资料和角色信息。
+- **访问权限** 三端登录账号
+
+### 2. 请求参数
+
+| 请求名称 | 位置 | 类型 | 是否必须 | 说明与约束 |
+| --- | --- | --- | --- | --- |
+| `Authorization` | Header | `string` | 是 | `Bearer <JWT>` |
+
+### 3. 返回参数
+
+成功响应 `Result<UserVO>`。
+
+| 返回名称 | 类型 | 是否必须 | 可为 null | 说明 |
+| --- | --- | --- | --- | --- |
+| `code` | `integer` | 是 | 否 | 成功为 1 |
+| `msg` | `string` | 是 | 是 | 提示信息，成功时默认 null |
+| `data` | [`UserVO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/vo/UserVO.java) | 是 | 否 | 账号资料 |
+| `data.id` | `string` | 是 | 否 | 账号 ID |
+| `data.username` | `string` | 是 | 否 | 登录用户名，最多 50 个字符 |
+| `data.roleId` | `string` | 是 | 否 | 角色 ID，取自角色表主键 |
+| `data.accountType` | `integer` | 是 | 否 | 账号类型，1 管理员，2 普通用户，3 商家 |
+| `data.status` | `integer` | 是 | 否 | 账号状态，-1 封禁，0 未激活，1 正常 |
+| `data.nickname` | `string` | 否 | 是 | 昵称，最多 50 个字符 |
+| `data.realName` | `string` | 否 | 是 | 真实姓名，最多 50 个字符 |
+| `data.avatarUrl` | `string` | 否 | 是 | 头像地址，最多 512 个字符 |
+| `data.email` | `string` | 否 | 是 | 邮箱地址，最多 128 个字符 |
+| `data.phone` | `string` | 否 | 是 | 手机号码，最多 20 个字符 |
+| `data.gender` | `integer` | 是 | 否 | 性别，0 未知，1 男，2 女 |
+| `data.createdAt` | `string (date-time)` | 是 | 否 | 创建时间，ISO 8601，含时区偏移 |
+| `data.updatedAt` | `string (date-time)` | 是 | 否 | 最近更新时间，ISO 8601，含时区偏移 |
+
+## 修改资料
+
+### 1. 基本信息
+
+- **Path 请求地址** `/api/v1/app/profile`
+- **Method 请求类型** `PUT` · `application/json`
+- **接口描述** 只更新提交的资料，至少提交一项资料变更。仅提交验证码无效，更换联系方式时校验本人身份和新值唯一性。
+- **访问权限** 三端登录账号
+
+### 2. 请求参数
+
+请求模型 [`ProfileUpdateDTO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/dto/ProfileUpdateDTO.java)。
+
+| 请求名称 | 位置 | 类型 | 是否必须 | 说明与约束 |
+| --- | --- | --- | --- | --- |
+| `Authorization` | Header | `string` | 是 | `Bearer <JWT>` |
+| `nickname` | Body | `string` | 否 | 昵称，最多 50 个字符 |
+| `realName` | Body | `string` | 否 | 真实姓名，最多 50 个字符 |
+| `avatarUrl` | Body | `string` | 否 | 头像地址，最多 512 个字符 |
+| `email` | Body | `string` | 否 | 邮箱地址，最多 128 个字符 |
+| `phone` | Body | `string` | 否 | 手机号码，最多 20 个字符 |
+| `gender` | Body | `integer` | 否 | 性别，0 未知，1 男，2 女 |
+| `verificationCode` | Body | `string` | 条件必填 | 修改邮箱或手机号时必填，用于核验本人身份，最多 10 个字符 |
+
+请求体示例
+
+```json
+{
+  "nickname": "青花小筑",
+  "gender": 0
+}
+```
+
+### 3. 返回参数
+
+成功响应 `Result<UserVO>`。
+
+| 返回名称 | 类型 | 是否必须 | 可为 null | 说明 |
+| --- | --- | --- | --- | --- |
+| `code` | `integer` | 是 | 否 | 成功为 1 |
+| `msg` | `string` | 是 | 是 | 提示信息，成功时默认 null |
+| `data` | [`UserVO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/vo/UserVO.java) | 是 | 否 | 账号资料 |
+| `data.id` | `string` | 是 | 否 | 账号 ID |
+| `data.username` | `string` | 是 | 否 | 登录用户名，最多 50 个字符 |
+| `data.roleId` | `string` | 是 | 否 | 角色 ID，取自角色表主键 |
+| `data.accountType` | `integer` | 是 | 否 | 账号类型，1 管理员，2 普通用户，3 商家 |
+| `data.status` | `integer` | 是 | 否 | 账号状态，-1 封禁，0 未激活，1 正常 |
+| `data.nickname` | `string` | 否 | 是 | 昵称，最多 50 个字符 |
+| `data.realName` | `string` | 否 | 是 | 真实姓名，最多 50 个字符 |
+| `data.avatarUrl` | `string` | 否 | 是 | 头像地址，最多 512 个字符 |
+| `data.email` | `string` | 否 | 是 | 邮箱地址，最多 128 个字符 |
+| `data.phone` | `string` | 否 | 是 | 手机号码，最多 20 个字符 |
+| `data.gender` | `integer` | 是 | 否 | 性别，0 未知，1 男，2 女 |
+| `data.createdAt` | `string (date-time)` | 是 | 否 | 创建时间，ISO 8601，含时区偏移 |
+| `data.updatedAt` | `string (date-time)` | 是 | 否 | 最近更新时间，ISO 8601，含时区偏移 |
+
+## 修改头像
+
+### 1. 基本信息
+
+- **Path 请求地址** `/api/v1/app/profile/avatar`
+- **Method 请求类型** `PUT` · `application/json`
+- **接口描述** 将本人头像替换为已上传且归属有效的头像地址。
+- **访问权限** 三端登录账号
+
+### 2. 请求参数
+
+请求模型 [`AvatarUpdateDTO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/dto/AvatarUpdateDTO.java)。
+
+| 请求名称 | 位置 | 类型 | 是否必须 | 说明与约束 |
+| --- | --- | --- | --- | --- |
+| `Authorization` | Header | `string` | 是 | `Bearer <JWT>` |
+| `avatarUrl` | Body | `string` | 是 | 头像地址，最多 512 个字符 |
+
+请求体示例
+
+```json
+{
+  "avatarUrl": "/media/avatar/42.png"
+}
+```
+
+### 3. 返回参数
+
+成功响应 `Result<UserVO>`。
+
+| 返回名称 | 类型 | 是否必须 | 可为 null | 说明 |
+| --- | --- | --- | --- | --- |
+| `code` | `integer` | 是 | 否 | 成功为 1 |
+| `msg` | `string` | 是 | 是 | 提示信息，成功时默认 null |
+| `data` | [`UserVO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/vo/UserVO.java) | 是 | 否 | 账号资料 |
+| `data.id` | `string` | 是 | 否 | 账号 ID |
+| `data.username` | `string` | 是 | 否 | 登录用户名，最多 50 个字符 |
+| `data.roleId` | `string` | 是 | 否 | 角色 ID，取自角色表主键 |
+| `data.accountType` | `integer` | 是 | 否 | 账号类型，1 管理员，2 普通用户，3 商家 |
+| `data.status` | `integer` | 是 | 否 | 账号状态，-1 封禁，0 未激活，1 正常 |
+| `data.nickname` | `string` | 否 | 是 | 昵称，最多 50 个字符 |
+| `data.realName` | `string` | 否 | 是 | 真实姓名，最多 50 个字符 |
+| `data.avatarUrl` | `string` | 否 | 是 | 头像地址，最多 512 个字符 |
+| `data.email` | `string` | 否 | 是 | 邮箱地址，最多 128 个字符 |
+| `data.phone` | `string` | 否 | 是 | 手机号码，最多 20 个字符 |
+| `data.gender` | `integer` | 是 | 否 | 性别，0 未知，1 男，2 女 |
+| `data.createdAt` | `string (date-time)` | 是 | 否 | 创建时间，ISO 8601，含时区偏移 |
+| `data.updatedAt` | `string (date-time)` | 是 | 否 | 最近更新时间，ISO 8601，含时区偏移 |
+
+## 修改密码
+
+### 1. 基本信息
+
+- **Path 请求地址** `/api/v1/app/profile/password`
+- **Method 请求类型** `PUT` · `application/json`
+- **接口描述** 核验原密码和两次新密码，更新成功后使旧令牌失效。
+- **访问权限** 三端登录账号
+
+### 2. 请求参数
+
+请求模型 [`PasswordChangeDTO`](../../cultural_heritage/pojo/src/main/java/com/culturalheritage/dto/PasswordChangeDTO.java)。
+
+| 请求名称 | 位置 | 类型 | 是否必须 | 说明与约束 |
+| --- | --- | --- | --- | --- |
+| `Authorization` | Header | `string` | 是 | `Bearer <JWT>` |
+| `oldPassword` | Body | `string` | 是 | 原密码，8 至 64 个字符 |
+| `newPassword` | Body | `string` | 是 | 新密码，8 至 64 个字符 |
+| `confirmPassword` | Body | `string` | 是 | 再次输入密码，须与本次设置的密码一致，8 至 64 个字符 |
+
+请求体示例
+
+```json
+{
+  "oldPassword": "Example2026!",
+  "newPassword": "Example2027!",
+  "confirmPassword": "Example2027!"
+}
+```
+
+### 3. 返回参数
+
+成功响应 `Result<Void>`。
+
+| 返回名称 | 类型 | 是否必须 | 可为 null | 说明 |
+| --- | --- | --- | --- | --- |
+| `code` | `integer` | 是 | 否 | 成功为 1 |
+| `msg` | `string` | 是 | 是 | 提示信息，成功时默认 null |
+| `data` | `null` | 是 | 是 | 无业务数据，固定为 null |
+
+成功示例
+
+```json
+{
+  "code": 1,
+  "msg": null,
+  "data": null
+}
+```
