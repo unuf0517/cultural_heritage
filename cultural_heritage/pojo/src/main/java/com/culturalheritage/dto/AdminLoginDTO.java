@@ -4,7 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 商家与管理员登录。
+ * 管理员独立登录。
  */
 @Getter
 @Setter

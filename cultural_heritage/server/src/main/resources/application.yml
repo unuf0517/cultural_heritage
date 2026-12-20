@@ -2,17 +2,39 @@ spring:
   application:
     name: cultural-heritage
   datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://124.223.100.49:3306/cultural_heritage?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true
-    username: cultural_heritage
-    password: 'root'
+    # TODO 填写数据库地址、账号和密码。数据库先导入 sql/schema.sql 与 sql/seed.sql。
+    url: ${HERITAGE_DB_URL:jdbc:mysql://127.0.0.1:3306/cultural_heritage?connectionTimeZone=Asia/Shanghai}
+    username: ${HERITAGE_DB_USERNAME:}
+    password: ${HERITAGE_DB_PASSWORD:}
+  mail:
+    # TODO 填写 SMTP 主机、端口、账号、授权码及下方发件人地址。
+    host: ${HERITAGE_SMTP_HOST:}
+    port: ${HERITAGE_SMTP_PORT:587}
+    username: ${HERITAGE_SMTP_USERNAME:}
+    password: ${HERITAGE_SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.ssl.checkserveridentity: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 
 server:
   servlet:
     context-path: /api/v1
-    port: 9000
+  port: 9000
 
 mybatis:
   mapper-locations: classpath*:mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
+
+heritage:
+  auth:
+    # TODO 填写随机生成的 JWT 签名密钥，要求 Base64 解码后至少 32 字节。
+    jwt-secret: ${HERITAGE_JWT_SECRET:}
+    jwt-seconds: ${HERITAGE_JWT_SECONDS:7200}
+    remember-seconds: ${HERITAGE_REMEMBER_SECONDS:604800}
+    mail-from: ${HERITAGE_SMTP_FROM:}

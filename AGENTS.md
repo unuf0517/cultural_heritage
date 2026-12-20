@@ -22,5 +22,5 @@
 ## 验证入口
 
 - 后端：在 cultural_heritage/ 执行 `mvn test`，集成测试使用隔离数据库。
-- 新前端工程创建后，按该工程的配置执行检查和构建。
+- 前端在 `heritage-web/` 执行 `npm run lint` 和 `npm run build`。
 - 接口校验 OpenAPI、权限、参数与返回格式；DDL 在空测试库验证。

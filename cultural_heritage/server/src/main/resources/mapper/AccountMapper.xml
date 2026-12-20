@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.culturalheritage.mapper.AccountMapper">
+    <sql id="account">
+        SELECT u.id, u.role_id, u.username, u.password_hash, u.nickname, u.real_name,
+               u.avatar_url, u.email, u.phone, u.gender, u.status, u.is_deleted,
+               u.created_at, u.updated_at, r.account_type, r.status AS role_status
+        FROM sys_user u JOIN sys_role r ON r.id = u.role_id
+    </sql>
+    <select id="findByEmail" resultType="com.culturalheritage.auth.AccountIdentity">
+        <include refid="account"/> WHERE u.email = #{email}
+    </select>
+    <select id="findByUsername" resultType="com.culturalheritage.auth.AccountIdentity">
+        <include refid="account"/> WHERE u.username = #{username}
+    </select>
+    <select id="findById" resultType="com.culturalheritage.auth.AccountIdentity">
+        <include refid="account"/> WHERE u.id = #{id}
+    </select>
+    <select id="findEnabledMenus" resultType="com.culturalheritage.vo.MenuVO">
+        SELECT m.id, m.parent_id, m.menu_code, m.name, m.menu_type, m.route_path,
+               m.permission_code, m.sort_order, m.status
+        FROM sys_menu m JOIN sys_role_menu rm ON rm.menu_id = m.id
+        WHERE rm.role_id = #{roleId} AND m.status = 1
+        ORDER BY m.sort_order, m.id
+    </select>
+</mapper>

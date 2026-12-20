@@ -13,7 +13,7 @@ public class UserLoginDTO {
     /** 邮箱地址，最多 128 个字符。必填。 */
     private String email;
 
-    /** 登录邮箱收到的验证码，最多 10 个字符。必填。 */
+    /** 登录邮箱收到的 6 位数字验证码。必填。 */
     private String code;
 
     /** 是否保持登录，默认 false。可选。 */

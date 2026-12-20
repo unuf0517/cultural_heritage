@@ -7,9 +7,10 @@
 | 后端 | Java 17、Spring Boot 4.1.1、Maven、MyBatis Starter 4.1.0 |
 | 数据库 | MySQL 8.0.16+、InnoDB、utf8mb4 |
 | 测试 | Spring Boot Test、H2，已有 Mapper 冒烟测试 |
-| 前端 | 新工程待创建，技术栈以新工程配置为准 |
+| 前端 | Vue 2、TypeScript、Vue Router，登录工程位于 heritage-web/ |
 | API | HTTP JSON，现有 context-path /api/v1、端口 9000；AI SSE |
-| 待引入 | JWT、密码哈希、验证码、文件上传、ECharts、DeepSeek 客户端 |
+| 身份认证 | JWT、BCrypt、SMTP 邮箱验证码、管理员图形验证码 |
+| 待引入 | 文件上传、ECharts、DeepSeek 客户端 |
 
 ```mermaid
 flowchart LR

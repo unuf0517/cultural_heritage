@@ -7,7 +7,7 @@ paths:
     post:
       tags: ["Auth"]
       summary: "发送邮箱验证码"
-      description: "按用途向邮箱发送验证码。注册、登录和资料核验的验证码分别校验，频繁发送返回 429。"
+      description: "向可登录的用户端账号发送 5 分钟有效的登录验证码。响应统一返回受理结果。频繁发送返回 429。"
       operationId: "postAuthCodes"
       security: []
       responses:
@@ -19,6 +19,7 @@ paths:
         "409": {"$ref":"#/components/responses/E409"}
         "429": {"$ref":"#/components/responses/E429"}
         "500": {"$ref":"#/components/responses/E500"}
+        "503": {"$ref":"#/components/responses/E503"}
       requestBody:
         required: true
         content:
@@ -27,7 +28,7 @@ paths:
               type: "object"
               properties:
                 email: {"type":"string","format":"email","maxLength":128}
-                purpose: {"type":"string","enum":["register","login","profile"]}
+                purpose: {"type":"string","enum":["login"]}
               required: ["email","purpose"]
   "/auth/captcha":
     get:
@@ -45,6 +46,7 @@ paths:
         "409": {"$ref":"#/components/responses/E409"}
         "429": {"$ref":"#/components/responses/E429"}
         "500": {"$ref":"#/components/responses/E500"}
+        "503": {"$ref":"#/components/responses/E503"}
   "/auth/register":
     post:
       tags: ["Auth"]
@@ -79,6 +81,7 @@ paths:
         "409": {"$ref":"#/components/responses/E409"}
         "429": {"$ref":"#/components/responses/E429"}
         "500": {"$ref":"#/components/responses/E500"}
+        "503": {"$ref":"#/components/responses/E503"}
       requestBody:
         required: true
         content:
@@ -87,7 +90,7 @@ paths:
               type: "object"
               properties:
                 email: {"type":"string","format":"email","maxLength":128}
-                code: {"type":"string","maxLength":10}
+                code: {"type":"string","minLength":6,"maxLength":6,"pattern":"^[0-9]{6}$"}
                 rememberMe: {"type":"boolean"}
               required: ["email","code"]
   "/admin/auth/login":
@@ -107,6 +110,7 @@ paths:
         "409": {"$ref":"#/components/responses/E409"}
         "429": {"$ref":"#/components/responses/E429"}
         "500": {"$ref":"#/components/responses/E500"}
+        "503": {"$ref":"#/components/responses/E503"}
       requestBody:
         required: true
         content:
@@ -116,7 +120,7 @@ paths:
               properties:
                 username: {"type":"string","maxLength":50}
                 password: {"type":"string","format":"password","minLength":8,"maxLength":64}
-                captchaId: {"type":"string"}
+                captchaId: {"type":"string","maxLength":64}
                 captchaCode: {"type":"string","maxLength":10}
                 rememberMe: {"type":"boolean"}
               required: ["username","password","captchaId","captchaCode"]
@@ -137,6 +141,7 @@ paths:
         "409": {"$ref":"#/components/responses/E409"}
         "429": {"$ref":"#/components/responses/E429"}
         "500": {"$ref":"#/components/responses/E500"}
+        "503": {"$ref":"#/components/responses/E503"}
   "/app/profile":
     get:
       tags: ["Profile"]
@@ -154,6 +159,7 @@ paths:
         "409": {"$ref":"#/components/responses/E409"}
         "429": {"$ref":"#/components/responses/E429"}
         "500": {"$ref":"#/components/responses/E500"}
+        "503": {"$ref":"#/components/responses/E503"}
     put:
       tags: ["Profile"]
       summary: "修改资料"
@@ -188,6 +194,7 @@ paths:
         "409": {"$ref":"#/components/responses/E409"}
         "429": {"$ref":"#/components/responses/E429"}
         "500": {"$ref":"#/components/responses/E500"}
+        "503": {"$ref":"#/components/responses/E503"}
     put:
       tags: ["Profile"]
       summary: "管理员修改资料"
@@ -320,6 +327,7 @@ paths:
         "409": {"$ref":"#/components/responses/E409"}
         "429": {"$ref":"#/components/responses/E429"}
         "500": {"$ref":"#/components/responses/E500"}
+        "503": {"$ref":"#/components/responses/E503"}
   "/merchant/menus/me":
     get:
       tags: ["Roles"]
@@ -337,6 +345,7 @@ paths:
         "409": {"$ref":"#/components/responses/E409"}
         "429": {"$ref":"#/components/responses/E429"}
         "500": {"$ref":"#/components/responses/E500"}
+        "503": {"$ref":"#/components/responses/E503"}
   "/admin/menus":
     get:
       tags: ["Roles"]
@@ -4418,6 +4427,10 @@ components:
       description: "服务异常"
       content:
         "application/json": {"schema":{"$ref":"#/components/schemas/Error"},"example":{"code":0,"msg":"服务异常","data":null}}
+    E503:
+      description: "登录相关服务不可用"
+      content:
+        "application/json": {"schema":{"$ref":"#/components/schemas/Error"},"example":{"code":0,"msg":"登录服务暂时不可用","data":null}}
     EmptyResult:
       description: "成功"
       content:
