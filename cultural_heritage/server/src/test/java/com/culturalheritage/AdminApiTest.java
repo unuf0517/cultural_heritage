@@ -295,6 +295,28 @@ class AdminApiTest {
     }
 
     @Test
+    void publicProductCategoriesExcludeDisabledAndDeletedRows() throws Exception {
+        String path = "/app/product-categories";
+        JsonNode empty = success(get(path, null));
+        assertTrue(empty.isArray());
+        assertEquals(0, empty.size());
+
+        db.update("INSERT INTO product_category (id, name, status, is_deleted) VALUES "
+                + "(20, '织锦', 1, 0), (10, '陶瓷', 1, 0), (30, '已停用', 0, 0), (40, '已删除', 1, 1)");
+
+        JsonNode categories = success(get(path, null));
+        assertEquals(2, categories.size());
+        JsonNode first = categories.get(0);
+        assertTrue(first.get("id").isString());
+        assertEquals("10", first.get("id").asString());
+        assertEquals("陶瓷", first.get("name").asString());
+        assertEquals(1, first.get("status").asInt());
+        assertTrue(first.get("createdAt").asString().endsWith("+08:00"));
+        assertTrue(first.get("updatedAt").asString().endsWith("+08:00"));
+        assertEquals("20", categories.get(1).get("id").asString());
+    }
+
+    @Test
     void productEndpointsWork() throws Exception {
         String admin = token(1L, SessionArea.ADMIN);
         String categoryId = success(post("/admin/product-categories", "{\"name\":\"瓷器\"}", admin))

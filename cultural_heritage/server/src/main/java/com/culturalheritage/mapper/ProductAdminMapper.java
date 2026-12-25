@@ -8,9 +8,11 @@ import org.apache.ibatis.annotations.Param;
 import java.util.Collection;
 import java.util.List;
 
-/** 管理端商品分类、商品、审核和库存的持久化访问。 */
+/** 商品分类、商品、审核和库存的持久化访问。 */
 @Mapper
 public interface ProductAdminMapper {
+    List<ProductCategory> findActiveCategories();
+
     List<ProductCategory> findCategories(@Param("name") String name, @Param("status") Integer status,
                                          @Param("offset") int offset, @Param("pageSize") int pageSize);
 

@@ -7,6 +7,11 @@
         <if test="status != null">AND status = #{status}</if>
     </sql>
     <sql id="categoryColumns">id, name, status, is_deleted, created_at, updated_at</sql>
+    <select id="findActiveCategories" resultType="com.culturalheritage.entity.ProductCategory">
+        SELECT <include refid="categoryColumns"/> FROM product_category
+        WHERE is_deleted = 0 AND status = 1
+        ORDER BY id
+    </select>
     <select id="findCategories" resultType="com.culturalheritage.entity.ProductCategory">
         SELECT <include refid="categoryColumns"/> FROM product_category
         <where><include refid="categoryFilters"/></where>
